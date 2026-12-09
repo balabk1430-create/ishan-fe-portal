@@ -1,5 +1,5 @@
 from mobile_alerts import send_fe_mobile_alert, check_1hr_task_reminders
-﻿import base64
+import base64
 import io
 import os
 from datetime import datetime, timedelta
