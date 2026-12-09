@@ -170,10 +170,7 @@ if is_fe:
             st.image("ishan_logo.svg", width=300)
         st.error("📍 **Location Turned OFF During Active Visit!**")
         st.warning(
-            "You have an active visit in progress, and your phone GPS was turned OFF or blocked.
-
-"
-            "Please turn ON **Location / GPS** and allow browser access to continue your visit."
+            "You have an active visit in progress, and your phone GPS was turned OFF or blocked. Please turn ON Location / GPS and allow browser access to continue your visit."
         )
         if st.button("🔄 Retry Location Check", type="primary"):
             st.rerun()
