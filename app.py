@@ -34,6 +34,12 @@ os.makedirs(PROFILE_DIR, exist_ok=True)
 init_database()
 conn = get_connection()
 
+if st.query_params.get("run_reminders") == "1":
+    check_1hr_task_reminders(conn)
+    st.write("REMINDERS_CHECKED_IST")
+    st.stop()
+
+
 ZONES = ["Karnataka", "AP/Telangana", "TN/Kerala"]
 ACTIVITY_OPTIONS = [
     "PM Activity",
