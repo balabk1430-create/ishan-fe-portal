@@ -1,3 +1,4 @@
+from mobile_alerts import send_fe_mobile_alert, check_1hr_task_reminders
 ﻿import base64
 import io
 import os
@@ -571,22 +572,63 @@ elif screen == "Assign Tasks & Notifications":
                     t_bll = st.text_input("BTS End Lat/Long *", placeholder="e.g., 12.9352, 77.6245")
                     t_prio = st.selectbox("Priority (Urgent Attended First) *", ["Urgent", "High", "Normal"])
 
-                if st.form_submit_button("Assign Task", type="primary"):
+                sd1, sd2 = st.columns(2)
+                with sd1:
+                    t_sdate = st.date_input("Scheduled Date *", value=datetime.now().date())
+                with sd2:
+                    t_stime = st.time_input("Scheduled Time *", value=(datetime.now() + timedelta(hours=2)).time())
+
+                if st.form_submit_button("Assign Task & Send Mobile Alert", type="primary"):
                     if not t_cust.strip() or not t_ticket.strip() or not t_srv.strip():
                         st.error("Customer Name, Ticket Number, and Service ID are required.")
                     else:
                         now_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                        sched_dt_str = f"{t_sdate.strftime('%Y-%m-%d')} {t_stime.strftime('%H:%M')}"
                         conn.execute("""
                             INSERT INTO AssignedTasks
                             (CreatedDate, CreatedTime, AssignedByEmail, AssignedByName, AssignedByRole,
-                             EmployeeID, EngineerName, Zone, City, ActivityType, CustomerName, TicketNumber, ServiceID, Address, CustomerLatLong, BTSEndLatLong, Priority, TaskStatus, RescheduleDate, StatusRemark, UpdatedAt)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Assigned', '', 'Pending with FE', ?)
-                        """, (today_str, datetime.now().strftime("%H:%M:%S"), user["EmailID"], user["EngineerName"], role, sel_fe["EmployeeID"], sel_fe["EngineerName"], sel_fe["Zone"], sel_fe["City"] or "", t_act, t_cust.strip(), t_ticket.strip(), t_srv.strip(), t_addr.strip(), t_cll.strip(), t_bll.strip(), t_prio, now_ts))
+                             EmployeeID, EngineerName, Zone, City, ActivityType, CustomerName, TicketNumber, ServiceID, Address, CustomerLatLong, BTSEndLatLong, Priority, TaskStatus, RescheduleDate, StatusRemark, UpdatedAt, ReminderSent)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Assigned', ?, 'Pending with FE', ?, 0)
+                        """, (today_str, datetime.now().strftime("%H:%M:%S"), user["EmailID"], user["EngineerName"], role, sel_fe["EmployeeID"], sel_fe["EngineerName"], sel_fe["Zone"], sel_fe["City"] or "", t_act, t_cust.strip(), t_ticket.strip(), t_srv.strip(), t_addr.strip(), t_cll.strip(), t_bll.strip(), t_prio, sched_dt_str, now_ts))
                         conn.commit()
-                        st.success(f"Task ({t_prio}) assigned to {sel_fe['EngineerName']}!")
+                        alert_msg = f"New {t_prio} Task\nCustomer: {t_cust.strip()} | Ticket: {t_ticket.strip()}\nActivity: {t_act}\nScheduled: {sched_dt_str}\nAddress: {t_addr.strip()}"
+                        send_fe_mobile_alert(sel_fe["EmployeeID"], f"New Task: {t_cust.strip()} ({t_ticket.strip()})", alert_msg, priority="urgent" if t_prio == "Urgent" else "high")
+                        st.success(f"Task ({t_prio}) assigned to {sel_fe['EngineerName']} for {sched_dt_str} & mobile alert sent!")
                         st.rerun()
 
+    check_1hr_task_reminders(conn)
     t_df = sort_by_priority(scope_df(pd.read_sql("SELECT * FROM AssignedTasks ORDER BY id DESC", conn)))
+    active_tasks_df = t_df[t_df["TaskStatus"].isin(["Assigned", "Rescheduled"])] if not t_df.empty else pd.DataFrame()
+    if not active_tasks_df.empty:
+        with st.expander("🔄 Cancel or Reschedule Assigned Task", expanded=True):
+            task_opts = {f"#{r['id']} | {r['EngineerName']} ({r['EmployeeID']}) — {r['CustomerName']} [{r['TicketNumber']}] ({r['TaskStatus']} | {r['RescheduleDate']})": r for _, r in active_tasks_df.iterrows()}
+            sel_t = task_opts[st.selectbox("Select Task", list(task_opts.keys()), key="mod_t_pick")]
+            act_choice = st.selectbox("Action *", ["Select Action...", "Cancel Task", "Reschedule Task"], key="mod_t_act")
+            if act_choice == "Cancel Task":
+                c_rem = st.text_input("Cancellation Reason *", key="mod_c_rem")
+                if st.button("Confirm Cancel & Notify FE", type="primary", key="mod_c_btn"):
+                    if not c_rem.strip():
+                        st.error("Please enter a cancellation reason.")
+                    else:
+                        conn.execute("UPDATE AssignedTasks SET TaskStatus='Cancelled', StatusRemark=?, UpdatedAt=? WHERE id=?", (f"Cancelled: {c_rem.strip()}", datetime.now().strftime("%Y-%m-%d %H:%M:%S"), int(sel_t["id"])))
+                        conn.commit()
+                        send_fe_mobile_alert(sel_t["EmployeeID"], f"Task Cancelled: {sel_t['CustomerName']}", f"Task #{sel_t['id']} ({sel_t['TicketNumber']}) CANCELLED.\nReason: {c_rem.strip()}", priority="high")
+                        st.warning("Task cancelled & mobile alert sent!")
+                        st.rerun()
+            elif act_choice == "Reschedule Task":
+                rc1, rc2 = st.columns(2)
+                with rc1:
+                    nr_date = st.date_input("New Date *", value=datetime.now().date(), key="mod_r_d")
+                with rc2:
+                    nr_time = st.time_input("New Time *", value=(datetime.now() + timedelta(hours=2)).time(), key="mod_r_t")
+                r_rem = st.text_input("Reschedule Note *", key="mod_r_rem")
+                if st.button("Confirm Reschedule & Set 1-Hr Reminder", type="primary", key="mod_r_btn"):
+                    new_s = f"{nr_date.strftime('%Y-%m-%d')} {nr_time.strftime('%H:%M')}"
+                    conn.execute("UPDATE AssignedTasks SET TaskStatus='Rescheduled', RescheduleDate=?, StatusRemark=?, UpdatedAt=?, ReminderSent=0 WHERE id=?", (new_s, f"Rescheduled to {new_s}: {r_rem.strip()}", datetime.now().strftime("%Y-%m-%d %H:%M:%S"), int(sel_t["id"])))
+                    conn.commit()
+                    send_fe_mobile_alert(sel_t["EmployeeID"], f"Rescheduled: {sel_t['CustomerName']} -> {new_s}", f"Task #{sel_t['id']} ({sel_t['TicketNumber']}) rescheduled to {new_s}.\nNote: {r_rem.strip()}\n(1-hr reminder set)", priority="high")
+                    st.success(f"Rescheduled to {new_s} & 1-hr reminder armed!")
+                    st.rerun()
     if not t_df.empty:
         st.dataframe(t_df, width="stretch", hide_index=True)
         st.download_button("Download Assigned Tasks (Excel)", to_excel_bytes(t_df, "AssignedTasks"), f"AssignedTasks_{user_zone.replace('/', '_')}_{today_str}.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
