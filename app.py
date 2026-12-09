@@ -146,6 +146,36 @@ can_edit_staff = role in ["Admin", "Executive"]
 is_tl_or_mgr = role in ["TL", "Manager"]
 is_fe = role == "Field Engineer"
 
+# --- ROLE-BASED DEVICE RESTRICTION (TL / MANAGER / ADMIN = PC + MOBILE | OTHERS = MOBILE ONLY) ---
+_ua_str = ""
+try:
+    _ua_str = str(st.context.headers.get("User-Agent", "")).lower()
+except Exception:
+    _ua_str = ""
+
+_is_mobile_device = any(k in _ua_str for k in ["android", "iphone", "ipad", "ipod", "mobile", "opera mini", "iemobile"])
+_can_use_desktop = (is_admin_or_gm or can_edit_staff or is_tl_or_mgr)
+
+if not _can_use_desktop and _ua_str and not _is_mobile_device:
+    if os.path.exists("ishan_logo.svg"):
+        st.image("ishan_logo.svg", width=280)
+    st.error("📱 **Mobile Phone Access Only**")
+    st.warning(
+        f"Hello **{user['EngineerName']}** (`{role}`), access from a Desktop/Laptop computer is restricted to **TL, Manager, and Admin** accounts.\n\n"
+        "**How to open & install on your Mobile Phone:**\n"
+        "1. Open this portal link on your **Android (Chrome)** or **iPhone (Safari)** browser.\n"
+        "2. Tap browser menu (**⋮** on Android or **Share ⬆️** on iPhone) → **Install App / Add to Home Screen** to install the app icon.\n"
+        "3. Open the installed app from your mobile home screen and sign in."
+    )
+    if st.button("🚪 Logout", type="primary"):
+        st.session_state.user_email = ""
+        st.rerun()
+    st.stop()
+
+if is_fe and _is_mobile_device:
+    st.sidebar.info("📲 **Tip:** Tap browser menu (**⋮** / **Share**) → **Add to Home Screen** to install this as a mobile app icon.")
+
+
 fe_lat = None
 fe_lon = None
 has_valid_gps = False
