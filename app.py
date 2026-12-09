@@ -148,8 +148,12 @@ is_fe = role == "Field Engineer"
 
 fe_lat = None
 fe_lon = None
+has_valid_gps = False
 if is_fe:
-    st_autorefresh(interval=60000, key="fe_mandatory_gps_guard")
+    _av_check = conn.execute("SELECT 1 FROM ActiveVisits WHERE EmployeeID = ?", (emp_id,)).fetchone()
+    if _av_check:
+        # Track continuously every 30s ONLY during active visit (middle time)
+        st_autorefresh(interval=30000, key=f"fe_active_visit_gps_{emp_id}")
     geo = get_geolocation()
     has_valid_gps = (
         isinstance(geo, dict)
@@ -158,27 +162,22 @@ if is_fe:
         and geo["coords"].get("latitude") is not None
         and geo["coords"].get("longitude") is not None
     )
-    if not has_valid_gps:
+    if has_valid_gps:
+        fe_lat = float(geo["coords"]["latitude"])
+        fe_lon = float(geo["coords"]["longitude"])
+    elif _av_check:
         if os.path.exists("ishan_logo.svg"):
             st.image("ishan_logo.svg", width=300)
-        st.error("📍 **GPS Location Tracking is Mandatory for Field Engineers**")
+        st.error("📍 **Location Turned OFF During Active Visit!**")
         st.warning(
-            "Your device location is currently turned OFF or blocked in your browser.\n\n"
-            "**You cannot open or continue using this application until Location Access is enabled.**\n\n"
-            "1. Turn ON **Location / GPS** on your phone or device.\n"
-            "2. Click **Allow** when your browser asks for location permission.\n"
-            "3. Click **Retry Location Check** below."
+            "You have an active visit in progress, and your phone GPS was turned OFF or blocked.
+
+"
+            "Please turn ON **Location / GPS** and allow browser access to continue your visit."
         )
-        c_g1, c_g2 = st.columns(2)
-        if c_g1.button("🔄 Retry Location Check", type="primary"):
-            st.rerun()
-        if c_g2.button("🚪 Logout"):
-            st.session_state.user_email = ""
+        if st.button("🔄 Retry Location Check", type="primary"):
             st.rerun()
         st.stop()
-
-    fe_lat = float(geo["coords"]["latitude"])
-    fe_lon = float(geo["coords"]["longitude"])
 
 def scope_df(df: pd.DataFrame) -> pd.DataFrame:
     if df.empty or is_admin_or_gm:
@@ -291,7 +290,8 @@ if screen == "Dashboard":
 
 elif screen == "Punch In / Visit & Punch Out":
     st.title(f"Field Engineer Portal — {user['EngineerName']}")
-    st.caption(f"Zone: **{user_zone}** | City: **{user['City']}** | Date: **{today_str}** | Live GPS: `{fe_lat:.5f}, {fe_lon:.5f}`" + (" | **Sunday (Extra Work = Present)**" if is_sunday else ""))
+    gps_badge = f"`{fe_lat:.5f}, {fe_lon:.5f}` (Active Visit Tracking ON)" if (active_visit and has_valid_gps) else ("Ready (Starts on Punch In)" if has_valid_gps else "OFF (Turn ON GPS to Start Visit)")
+    st.caption(f"Zone: **{user_zone}** | City: **{user['City']}** | Date: **{today_str}** | GPS: {gps_badge}" + (" | **Sunday (Extra Work = Present)**" if is_sunday else ""))
 
     active_visit = conn.execute("SELECT * FROM ActiveVisits WHERE EmployeeID = ?", (emp_id,)).fetchone()
     today_att = conn.execute("SELECT * FROM DailyAttendance WHERE AttendanceDate = ? AND EmployeeID = ?", (today_str, emp_id)).fetchone()
@@ -354,7 +354,11 @@ elif screen == "Punch In / Visit & Punch Out":
             st.info("No tasks assigned to you right now — you can start a **PM Activity** visit below.")
             picked_tid = "0"
 
-        if st.button("🟢 Punch In & Start Activity", type="primary"):
+        if not has_valid_gps:
+            st.error("📍 **Location is OFF!** Turn ON phone GPS and allow browser Location permission before starting a visit.")
+            if st.button("🔄 Refresh GPS Status"):
+                st.rerun()
+        if st.button("🟢 Punch In & Start Activity", type="primary", disabled=(not has_valid_gps)):
             tid = int(picked_tid)
             conn.execute("INSERT OR REPLACE INTO ActiveVisits VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Active')", (emp_id, user["EngineerName"], user_zone, user["City"], tid, now_time, fe_lat, fe_lon))
             if not today_att or not today_att["PunchInTime"] or today_att["PunchInTime"] == "—":
