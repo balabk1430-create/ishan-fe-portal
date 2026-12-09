@@ -535,7 +535,7 @@ elif screen == "Live Map & GPS Tracking":
         loc_df["label"] = loc_df["EngineerName"] + " (" + loc_df["EmployeeID"] + ")"
 
         view = pdk.ViewState(latitude=float(loc_df["Latitude"].mean()), longitude=float(loc_df["Longitude"].mean()), zoom=5.2)
-        pins = pdk.Layer("ScatterplotLayer", data=loc_df, get_position="[Longitude, Latitude]", get_fill_color="color", get_radius=12000, pickable=True)
+        pins = pdk.Layer("ScatterplotLayer", data=loc_df, get_position="[Longitude, Latitude]", get_fill_color="color", get_radius=120, radius_min_pixels=6, radius_max_pixels=12, pickable=True)
         labels = pdk.Layer("TextLayer", data=loc_df, get_position="[Longitude, Latitude]", get_text="label", get_size=14, get_color=[255, 255, 255], get_pixel_offset=[0, -18])
 
         st.pydeck_chart(pdk.Deck(
@@ -726,4 +726,5 @@ elif screen == "Profile Photo & Password":
                     conn.execute("UPDATE EngineerMasters SET PasswordHash = ? WHERE EmployeeID = ?", (hash_password(npw), emp_id))
                     conn.commit()
                     st.success("Password updated!")
+
 
