@@ -6,6 +6,14 @@ from datetime import datetime, timedelta
 import pandas as pd
 import pydeck as pdk
 import streamlit as st
+
+st.markdown("""
+<link rel="manifest" href='data:application/manifest+json,{"name":"Ishan FE Portal","short_name":"Ishan FE","start_url":"/","display":"standalone","background_color":"#0e1117","theme_color":"#0e1117"}'>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ishan FE">
+""", unsafe_allow_html=True)
+
 from streamlit_autorefresh import st_autorefresh
 from streamlit_js_eval import get_geolocation
 
@@ -146,7 +154,7 @@ can_edit_staff = role in ["Admin", "Executive"]
 is_tl_or_mgr = role in ["TL", "Manager"]
 is_fe = role == "Field Engineer"
 
-# --- ROLE-BASED DEVICE RESTRICTION (TL / MANAGER / ADMIN = PC + MOBILE | OTHERS = MOBILE ONLY) ---
+# --- ROLE-BASED DEVICE & STANDALONE APP RESTRICTION ---
 _ua_str = ""
 try:
     _ua_str = str(st.context.headers.get("User-Agent", "")).lower()
@@ -156,24 +164,24 @@ except Exception:
 _is_mobile_device = any(k in _ua_str for k in ["android", "iphone", "ipad", "ipod", "mobile", "opera mini", "iemobile"])
 _can_use_desktop = (is_admin_or_gm or can_edit_staff or is_tl_or_mgr)
 
-if not _can_use_desktop and _ua_str and not _is_mobile_device:
-    if os.path.exists("ishan_logo.svg"):
-        st.image("ishan_logo.svg", width=280)
-    st.error("📱 **Mobile Phone Access Only**")
-    st.warning(
-        f"Hello **{user['EngineerName']}** (`{role}`), access from a Desktop/Laptop computer is restricted to **TL, Manager, and Admin** accounts.\n\n"
-        "**How to open & install on your Mobile Phone:**\n"
-        "1. Open this portal link on your **Android (Chrome)** or **iPhone (Safari)** browser.\n"
-        "2. Tap browser menu (**⋮** on Android or **Share ⬆️** on iPhone) → **Install App / Add to Home Screen** to install the app icon.\n"
-        "3. Open the installed app from your mobile home screen and sign in."
+if not _can_use_desktop:
+    _standalone_val = streamlit_js_eval(
+        js_expressions="(window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) ? 'YES' : 'NO'",
+        key=f"pwa_standalone_chk_{emp_id}"
     )
-    if st.button("🚪 Logout", type="primary"):
-        st.session_state.user_email = ""
-        st.rerun()
-    st.stop()
+    if _standalone_val is None:
+        st.info("Verifying mobile app launch mode...")
+        st.stop()
 
-if is_fe and _is_mobile_device:
-    st.sidebar.info("📲 **Tip:** Tap browser menu (**⋮** / **Share**) → **Add to Home Screen** to install this as a mobile app icon.")
+    if (_ua_str and not _is_mobile_device) or (_standalone_val != "YES"):
+        if os.path.exists("ishan_logo.svg"):
+            st.image("ishan_logo.svg", width=280)
+        st.error("🚫 **Mobile Browser Login Blocked — Open From Installed App Icon Only**")
+        st.warning(f"Hello **{user['EngineerName']}** (`{role}`), logging in from a regular mobile browser (Chrome / Safari / WhatsApp) or PC is blocked for Field Engineers. Please open this link in Chrome (Android) or Safari (iPhone), tap menu -> Install App / Add to Home Screen, then open the Ishan FE icon from your Home Screen.")
+        if st.button("🚪 Logout", type="primary"):
+            st.session_state.user_email = ""
+            st.rerun()
+        st.stop()
 
 
 fe_lat = None
