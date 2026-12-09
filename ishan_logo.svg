@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 80" width="240" height="52">
+  <rect width="380" height="80" rx="12" fill="#0F172A"/>
+  <circle cx="42" cy="40" r="22" fill="#D71920" opacity="0.92"/>
+  <circle cx="56" cy="40" r="22" fill="#00B4D8" opacity="0.80"/>
+  <text x="90" y="38" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="22" font-weight="bold">ISHAN</text>
+  <text x="165" y="38" fill="#38BDF8" font-family="Arial, sans-serif" font-size="22" font-weight="bold">TECHNOLOGIES</text>
+  <text x="90" y="58" fill="#CBD5E1" font-family="Arial, sans-serif" font-size="12" letter-spacing="2">UNIQUELY YOURS • EDGE TO CLOUD</text>
+</svg>

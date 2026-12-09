@@ -1,0 +1,68 @@
+EmployeeID,EngineerName,MobileNumber,EmailID,Zone,City,Branch,Office,Department,SubDepartment,Designation,TechRole,UserRole,Active
+ADMIN01,Balakumaran M,9876543210,m.balakumaran@ishantechnologies.com,All,Bengaluru,Bengaluru,Head Office,SDC1,Management,Admin,Admin,Admin,1
+GM001,General Manager (All Zones),9876543211,gm@ishantechnologies.com,All,Bengaluru,Bengaluru,Head Office,SDC1,Management,General Manager,GM,GM,1
+TL_KA01,Karnataka Team Lead,9876543212,tl.karnataka@ishantechnologies.com,Karnataka,Bengaluru,Bengaluru,Regional Office,SDC1,I and FR,Team Lead,TL,TL,1
+MGR_AP01,AP/Telangana Manager,9876543213,mgr.aptg@ishantechnologies.com,AP/Telangana,Hyderabad,Hyderabad,Regional Office,SDC1,I and FR,Manager,Manager,Manager,1
+TL_TN01,TN/Kerala Team Lead,9876543214,tl.tnkl@ishantechnologies.com,TN/Kerala,Chennai,Chennai,Regional Office,SDC1,I and FR,Team Lead,TL,TL,1
+FE001,Field Engineer 01 (Bengaluru),9800000001,fe001@ishantechnologies.com,Karnataka,Bengaluru,Bengaluru,Bengaluru Field Office,SDC1,I and FR,Splicer,Splicer,Field Engineer,1
+FE002,Field Engineer 02 (Bengaluru),9800000002,fe002@ishantechnologies.com,Karnataka,Bengaluru,Bengaluru,Bengaluru Field Office,SDC1,I and FR,Cable Man,Cable Man,Field Engineer,1
+FE003,Field Engineer 03 (Bengaluru),9800000003,fe003@ishantechnologies.com,Karnataka,Bengaluru,Bengaluru,Bengaluru Field Office,SDC1,I and FR,RF Engineer,RF Engineer,Field Engineer,1
+FE004,Field Engineer 04 (Bengaluru),9800000004,fe004@ishantechnologies.com,Karnataka,Bengaluru,Bengaluru,Bengaluru Field Office,SDC1,I and FR,Splicer,Splicer,Field Engineer,1
+FE005,Field Engineer 05 (Bengaluru),9800000005,fe005@ishantechnologies.com,Karnataka,Bengaluru,Bengaluru,Bengaluru Field Office,SDC1,I and FR,Cable Man,Cable Man,Field Engineer,1
+FE006,Field Engineer 06 (Bengaluru),9800000006,fe006@ishantechnologies.com,Karnataka,Bengaluru,Bengaluru,Bengaluru Field Office,SDC1,I and FR,RF Engineer,RF Engineer,Field Engineer,1
+FE007,Field Engineer 07 (Bengaluru),9800000007,fe007@ishantechnologies.com,Karnataka,Bengaluru,Bengaluru,Bengaluru Field Office,SDC1,I and FR,Splicer,Splicer,Field Engineer,1
+FE008,Field Engineer 08 (Bengaluru),9800000008,fe008@ishantechnologies.com,Karnataka,Bengaluru,Bengaluru,Bengaluru Field Office,SDC1,I and FR,Cable Man,Cable Man,Field Engineer,1
+FE009,Field Engineer 09 (Bengaluru),9800000009,fe009@ishantechnologies.com,Karnataka,Bengaluru,Bengaluru,Bengaluru Field Office,SDC1,I and FR,RF Engineer,RF Engineer,Field Engineer,1
+FE010,Field Engineer 10 (Bengaluru),9800000010,fe010@ishantechnologies.com,Karnataka,Bengaluru,Bengaluru,Bengaluru Field Office,SDC1,I and FR,Splicer,Splicer,Field Engineer,1
+FE011,Field Engineer 11 (Bengaluru),9800000011,fe011@ishantechnologies.com,Karnataka,Bengaluru,Bengaluru,Bengaluru Field Office,SDC1,I and FR,Cable Man,Cable Man,Field Engineer,1
+FE012,Field Engineer 12 (Bengaluru),9800000012,fe012@ishantechnologies.com,Karnataka,Bengaluru,Bengaluru,Bengaluru Field Office,SDC1,I and FR,RF Engineer,RF Engineer,Field Engineer,1
+FE013,Field Engineer 13 (Bengaluru),9800000013,fe013@ishantechnologies.com,Karnataka,Bengaluru,Bengaluru,Bengaluru Field Office,SDC1,I and FR,Splicer,Splicer,Field Engineer,1
+FE014,Field Engineer 14 (Bengaluru),9800000014,fe014@ishantechnologies.com,Karnataka,Bengaluru,Bengaluru,Bengaluru Field Office,SDC1,I and FR,Cable Man,Cable Man,Field Engineer,1
+FE015,Field Engineer 15 (Bengaluru),9800000015,fe015@ishantechnologies.com,Karnataka,Bengaluru,Bengaluru,Bengaluru Field Office,SDC1,I and FR,RF Engineer,RF Engineer,Field Engineer,1
+FE016,Field Engineer 16 (Mysuru),9800000016,fe016@ishantechnologies.com,Karnataka,Mysuru,Mysuru,Mysuru Field Office,SDC1,I and FR,Splicer,Splicer,Field Engineer,1
+FE017,Field Engineer 17 (Mysuru),9800000017,fe017@ishantechnologies.com,Karnataka,Mysuru,Mysuru,Mysuru Field Office,SDC1,I and FR,Cable Man,Cable Man,Field Engineer,1
+FE018,Field Engineer 18 (Mysuru),9800000018,fe018@ishantechnologies.com,Karnataka,Mysuru,Mysuru,Mysuru Field Office,SDC1,I and FR,RF Engineer,RF Engineer,Field Engineer,1
+FE019,Field Engineer 19 (Mysuru),9800000019,fe019@ishantechnologies.com,Karnataka,Mysuru,Mysuru,Mysuru Field Office,SDC1,I and FR,Splicer,Splicer,Field Engineer,1
+FE020,Field Engineer 20 (Hubballi),9800000020,fe020@ishantechnologies.com,Karnataka,Hubballi,Hubballi,Hubballi Field Office,SDC1,I and FR,Cable Man,Cable Man,Field Engineer,1
+FE021,Field Engineer 21 (Hubballi),9800000021,fe021@ishantechnologies.com,Karnataka,Hubballi,Hubballi,Hubballi Field Office,SDC1,I and FR,RF Engineer,RF Engineer,Field Engineer,1
+FE022,Field Engineer 22 (Hubballi),9800000022,fe022@ishantechnologies.com,Karnataka,Hubballi,Hubballi,Hubballi Field Office,SDC1,I and FR,Splicer,Splicer,Field Engineer,1
+FE023,Field Engineer 23 (Hyderabad),9800000023,fe023@ishantechnologies.com,AP/Telangana,Hyderabad,Hyderabad,Hyderabad Field Office,SDC1,I and FR,Cable Man,Cable Man,Field Engineer,1
+FE024,Field Engineer 24 (Hyderabad),9800000024,fe024@ishantechnologies.com,AP/Telangana,Hyderabad,Hyderabad,Hyderabad Field Office,SDC1,I and FR,RF Engineer,RF Engineer,Field Engineer,1
+FE025,Field Engineer 25 (Hyderabad),9800000025,fe025@ishantechnologies.com,AP/Telangana,Hyderabad,Hyderabad,Hyderabad Field Office,SDC1,I and FR,Splicer,Splicer,Field Engineer,1
+FE026,Field Engineer 26 (Hyderabad),9800000026,fe026@ishantechnologies.com,AP/Telangana,Hyderabad,Hyderabad,Hyderabad Field Office,SDC1,I and FR,Cable Man,Cable Man,Field Engineer,1
+FE027,Field Engineer 27 (Hyderabad),9800000027,fe027@ishantechnologies.com,AP/Telangana,Hyderabad,Hyderabad,Hyderabad Field Office,SDC1,I and FR,RF Engineer,RF Engineer,Field Engineer,1
+FE028,Field Engineer 28 (Hyderabad),9800000028,fe028@ishantechnologies.com,AP/Telangana,Hyderabad,Hyderabad,Hyderabad Field Office,SDC1,I and FR,Splicer,Splicer,Field Engineer,1
+FE029,Field Engineer 29 (Hyderabad),9800000029,fe029@ishantechnologies.com,AP/Telangana,Hyderabad,Hyderabad,Hyderabad Field Office,SDC1,I and FR,Cable Man,Cable Man,Field Engineer,1
+FE030,Field Engineer 30 (Hyderabad),9800000030,fe030@ishantechnologies.com,AP/Telangana,Hyderabad,Hyderabad,Hyderabad Field Office,SDC1,I and FR,RF Engineer,RF Engineer,Field Engineer,1
+FE031,Field Engineer 31 (Hyderabad),9800000031,fe031@ishantechnologies.com,AP/Telangana,Hyderabad,Hyderabad,Hyderabad Field Office,SDC1,I and FR,Splicer,Splicer,Field Engineer,1
+FE032,Field Engineer 32 (Hyderabad),9800000032,fe032@ishantechnologies.com,AP/Telangana,Hyderabad,Hyderabad,Hyderabad Field Office,SDC1,I and FR,Cable Man,Cable Man,Field Engineer,1
+FE033,Field Engineer 33 (Hyderabad),9800000033,fe033@ishantechnologies.com,AP/Telangana,Hyderabad,Hyderabad,Hyderabad Field Office,SDC1,I and FR,RF Engineer,RF Engineer,Field Engineer,1
+FE034,Field Engineer 34 (Hyderabad),9800000034,fe034@ishantechnologies.com,AP/Telangana,Hyderabad,Hyderabad,Hyderabad Field Office,SDC1,I and FR,Splicer,Splicer,Field Engineer,1
+FE035,Field Engineer 35 (Hyderabad),9800000035,fe035@ishantechnologies.com,AP/Telangana,Hyderabad,Hyderabad,Hyderabad Field Office,SDC1,I and FR,Cable Man,Cable Man,Field Engineer,1
+FE036,Field Engineer 36 (Hyderabad),9800000036,fe036@ishantechnologies.com,AP/Telangana,Hyderabad,Hyderabad,Hyderabad Field Office,SDC1,I and FR,RF Engineer,RF Engineer,Field Engineer,1
+FE037,Field Engineer 37 (Vijayawada),9800000037,fe037@ishantechnologies.com,AP/Telangana,Vijayawada,Vijayawada,Vijayawada Field Office,SDC1,I and FR,Splicer,Splicer,Field Engineer,1
+FE038,Field Engineer 38 (Vijayawada),9800000038,fe038@ishantechnologies.com,AP/Telangana,Vijayawada,Vijayawada,Vijayawada Field Office,SDC1,I and FR,Cable Man,Cable Man,Field Engineer,1
+FE039,Field Engineer 39 (Vijayawada),9800000039,fe039@ishantechnologies.com,AP/Telangana,Vijayawada,Vijayawada,Vijayawada Field Office,SDC1,I and FR,RF Engineer,RF Engineer,Field Engineer,1
+FE040,Field Engineer 40 (Vijayawada),9800000040,fe040@ishantechnologies.com,AP/Telangana,Vijayawada,Vijayawada,Vijayawada Field Office,SDC1,I and FR,Splicer,Splicer,Field Engineer,1
+FE041,Field Engineer 41 (Vijayawada),9800000041,fe041@ishantechnologies.com,AP/Telangana,Vijayawada,Vijayawada,Vijayawada Field Office,SDC1,I and FR,Cable Man,Cable Man,Field Engineer,1
+FE042,Field Engineer 42 (Vijayawada),9800000042,fe042@ishantechnologies.com,AP/Telangana,Vijayawada,Vijayawada,Vijayawada Field Office,SDC1,I and FR,RF Engineer,RF Engineer,Field Engineer,1
+FE043,Field Engineer 43 (Chennai),9800000043,fe043@ishantechnologies.com,TN/Kerala,Chennai,Chennai,Chennai Field Office,SDC1,I and FR,Splicer,Splicer,Field Engineer,1
+FE044,Field Engineer 44 (Chennai),9800000044,fe044@ishantechnologies.com,TN/Kerala,Chennai,Chennai,Chennai Field Office,SDC1,I and FR,Cable Man,Cable Man,Field Engineer,1
+FE045,Field Engineer 45 (Chennai),9800000045,fe045@ishantechnologies.com,TN/Kerala,Chennai,Chennai,Chennai Field Office,SDC1,I and FR,RF Engineer,RF Engineer,Field Engineer,1
+FE046,Field Engineer 46 (Chennai),9800000046,fe046@ishantechnologies.com,TN/Kerala,Chennai,Chennai,Chennai Field Office,SDC1,I and FR,Splicer,Splicer,Field Engineer,1
+FE047,Field Engineer 47 (Chennai),9800000047,fe047@ishantechnologies.com,TN/Kerala,Chennai,Chennai,Chennai Field Office,SDC1,I and FR,Cable Man,Cable Man,Field Engineer,1
+FE048,Field Engineer 48 (Chennai),9800000048,fe048@ishantechnologies.com,TN/Kerala,Chennai,Chennai,Chennai Field Office,SDC1,I and FR,RF Engineer,RF Engineer,Field Engineer,1
+FE049,Field Engineer 49 (Chennai),9800000049,fe049@ishantechnologies.com,TN/Kerala,Chennai,Chennai,Chennai Field Office,SDC1,I and FR,Splicer,Splicer,Field Engineer,1
+FE050,Field Engineer 50 (Chennai),9800000050,fe050@ishantechnologies.com,TN/Kerala,Chennai,Chennai,Chennai Field Office,SDC1,I and FR,Cable Man,Cable Man,Field Engineer,1
+FE051,Field Engineer 51 (Chennai),9800000051,fe051@ishantechnologies.com,TN/Kerala,Chennai,Chennai,Chennai Field Office,SDC1,I and FR,RF Engineer,RF Engineer,Field Engineer,1
+FE052,Field Engineer 52 (Chennai),9800000052,fe052@ishantechnologies.com,TN/Kerala,Chennai,Chennai,Chennai Field Office,SDC1,I and FR,Splicer,Splicer,Field Engineer,1
+FE053,Field Engineer 53 (Chennai),9800000053,fe053@ishantechnologies.com,TN/Kerala,Chennai,Chennai,Chennai Field Office,SDC1,I and FR,Cable Man,Cable Man,Field Engineer,1
+FE054,Field Engineer 54 (Chennai),9800000054,fe054@ishantechnologies.com,TN/Kerala,Chennai,Chennai,Chennai Field Office,SDC1,I and FR,RF Engineer,RF Engineer,Field Engineer,1
+FE055,Field Engineer 55 (Chennai),9800000055,fe055@ishantechnologies.com,TN/Kerala,Chennai,Chennai,Chennai Field Office,SDC1,I and FR,Splicer,Splicer,Field Engineer,1
+FE056,Field Engineer 56 (Chennai),9800000056,fe056@ishantechnologies.com,TN/Kerala,Chennai,Chennai,Chennai Field Office,SDC1,I and FR,Cable Man,Cable Man,Field Engineer,1
+FE057,Field Engineer 57 (Kochi),9800000057,fe057@ishantechnologies.com,TN/Kerala,Kochi,Kochi,Kochi Field Office,SDC1,I and FR,RF Engineer,RF Engineer,Field Engineer,1
+FE058,Field Engineer 58 (Kochi),9800000058,fe058@ishantechnologies.com,TN/Kerala,Kochi,Kochi,Kochi Field Office,SDC1,I and FR,Splicer,Splicer,Field Engineer,1
+FE059,Field Engineer 59 (Kochi),9800000059,fe059@ishantechnologies.com,TN/Kerala,Kochi,Kochi,Kochi Field Office,SDC1,I and FR,Cable Man,Cable Man,Field Engineer,1
+FE060,Field Engineer 60 (Kochi),9800000060,fe060@ishantechnologies.com,TN/Kerala,Kochi,Kochi,Kochi Field Office,SDC1,I and FR,RF Engineer,RF Engineer,Field Engineer,1
+FE061,Field Engineer 61 (Kochi),9800000061,fe061@ishantechnologies.com,TN/Kerala,Kochi,Kochi,Kochi Field Office,SDC1,I and FR,Splicer,Splicer,Field Engineer,1
+FE062,Field Engineer 62 (Kochi),9800000062,fe062@ishantechnologies.com,TN/Kerala,Kochi,Kochi,Kochi Field Office,SDC1,I and FR,Cable Man,Cable Man,Field Engineer,1
