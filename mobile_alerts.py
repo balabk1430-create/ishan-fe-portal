@@ -5,7 +5,7 @@ def send_fe_mobile_alert(emp_id, title, message, priority="high"):
     topic = f"ishan_fe_{str(emp_id).strip()}"
     try:
         requests.post(
-            f"https://ntfy.sh{topic}",
+            f"https://ntfy.sh/{topic}",
             data=message.encode("utf-8"),
             headers={"Title": title, "Priority": priority, "Tags": "bell,wrench"},
             timeout=5
@@ -47,3 +47,4 @@ def check_1hr_task_reminders(db_conn):
         db_conn.commit()
     except Exception:
         pass
+
