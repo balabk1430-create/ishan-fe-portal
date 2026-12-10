@@ -290,18 +290,14 @@ if user.get("PhotoPath") and os.path.exists(user["PhotoPath"]):
     _avatar_html = f'<img src="data:image/{_ext};base64,{_b64_img}" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid #34d399;flex-shrink:0;" />'
 
 st.sidebar.markdown(
-    f"""
-    <div style="background-color:rgba(16,185,129,0.16);border:1px solid rgba(52,211,153,0.4);border-radius:10px;padding:12px;margin-bottom:10px;">
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
-            {_avatar_html}
-            <div style="font-size:15px;font-weight:700;color:#ffffff;line-height:1.25;">{user['EngineerName']}</div>
-        </div>
-        <div style="font-size:12px;color:#cbd5e1;line-height:1.6;">
-            ID: <code style="color:#6ee7b7;background:rgba(0,0,0,0.3);padding:1px 5px;border-radius:4px;">{emp_id}</code> | Role: <code style="color:#6ee7b7;background:rgba(0,0,0,0.3);padding:1px 5px;border-radius:4px;">{role}</code><br>
-            Zone: <code style="color:#6ee7b7;background:rgba(0,0,0,0.3);padding:1px 5px;border-radius:4px;">{user_zone}</code>
-        </div>
-    </div>
-    """,
+    f'<div style="background-color:rgba(16,185,129,0.16);border:1px solid rgba(52,211,153,0.4);border-radius:10px;padding:12px;margin-bottom:10px;">'
+    f'<div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">{_avatar_html}'
+    f'<div style="font-size:15px;font-weight:700;color:#ffffff;line-height:1.25;">{user["EngineerName"]}</div></div>'
+    f'<div style="font-size:12px;color:#cbd5e1;line-height:1.6;">'
+    f'ID: <code style="color:#6ee7b7;background:rgba(0,0,0,0.3);padding:1px 5px;border-radius:4px;">{emp_id}</code> | '
+    f'Role: <code style="color:#6ee7b7;background:rgba(0,0,0,0.3);padding:1px 5px;border-radius:4px;">{role}</code><br>'
+    f'Zone: <code style="color:#6ee7b7;background:rgba(0,0,0,0.3);padding:1px 5px;border-radius:4px;">{user_zone}</code>'
+    f'</div></div>',
     unsafe_allow_html=True
 )
 
