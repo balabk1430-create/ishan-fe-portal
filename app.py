@@ -24,7 +24,7 @@ st.set_page_config(page_title="Ishan Technologies | FE Productivity & Tracking",
 st.markdown("""
     <style>
     [data-testid="stToolbar"] {display: none !important;}
-    header {visibility: hidden;}
+    header {background: transparent !important;}
     [data-testid="stHeaderActionElements"] {display: none !important;}
     </style>
 """, unsafe_allow_html=True)
@@ -275,6 +275,12 @@ if st.sidebar.button("🚪 Logout", width="stretch"):
     st.session_state.user_email = ""
     st.session_state.nav_screen = None
     st.rerun()
+
+if _is_mobile_device:
+    _picked_mobile_nav = st.selectbox("📱 Menu", menu, index=menu.index(st.session_state.nav_screen), key="mobile_top_nav")
+    if _picked_mobile_nav != st.session_state.nav_screen:
+        st.session_state.nav_screen = _picked_mobile_nav
+        st.rerun()
 
 screen = st.session_state.nav_screen
 
