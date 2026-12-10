@@ -27,6 +27,17 @@ st.markdown("""
     header {background: transparent !important;}
     [data-testid="stHeaderActionElements"] {display: none !important;}
     </style>
+<style>
+.stApp, .stApp p, .stApp h1, .stApp h2, .stApp h3, .stApp label, .stApp span, [data-testid="stMarkdownContainer"] {
+    color: #FFFFFF !important;
+}
+[data-testid="stCaptionContainer"], .stCaption {
+    color: #CBD5E1 !important;
+}
+</style>
+
+    <style>
+    </style>
 """, unsafe_allow_html=True)
 st.markdown("""
 <meta name="mobile-web-app-capable" content="yes">
