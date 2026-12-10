@@ -95,11 +95,16 @@ def ensure_travel_columns(db_conn):
     db_conn.commit()
 
 ensure_travel_columns(conn)
-try:
-    conn.execute("ALTER TABLE EngineerMasters ADD COLUMN PhotoBase64 TEXT DEFAULT ''")
-    conn.commit()
-except Exception:
-    pass
+for _alter in [
+    "ALTER TABLE EngineerMasters ADD COLUMN PhotoBase64 TEXT DEFAULT ''",
+    "ALTER TABLE EngineerMasters ADD COLUMN PlainPassword TEXT DEFAULT ''",
+    "ALTER TABLE ProductivityTrackers ADD COLUMN PhotoBase64 TEXT DEFAULT ''"
+]:
+    try:
+        conn.execute(_alter)
+    except Exception:
+        pass
+conn.commit()
 
 
 if st.query_params.get("run_reminders") == "1":
@@ -605,16 +610,21 @@ elif screen == "Punch In / Visit & Punch Out":
                         st.error("📸 Site Photo is mandatory! Please upload a photo before saving.")
                     else:
                         photo_path = os.path.join(UPLOAD_DIR, f"{ist_now().strftime('%Y%m%d_%H%M%S')}_{photo.name}")
+                        _site_bytes = bytes(photo.getbuffer())
                         with open(photo_path, "wb") as f:
-                            f.write(photo.getbuffer())
+                            f.write(_site_bytes)
+                        _site_ext = os.path.splitext(photo.name)[1].lower().lstrip(".") or "jpeg"
+                        if _site_ext == "jpg":
+                            _site_ext = "jpeg"
+                        _site_b64 = f"data:image/{_site_ext};base64," + base64.b64encode(_site_bytes).decode("utf-8")
 
                         work_dur_str = calc_working_hours(_reached_time, now_time) if _reached_time else calc_working_hours(active_visit["PunchInTime"], now_time)
                         conn.execute("""
                             INSERT INTO ProductivityTrackers
                             (VisitDate, EngineerName, EmployeeID, Zone, City, ActivityType, CustomerName,
-                             TicketNumber, ServiceID, Address, CustomerLatLong, BTSEndLatLong, WorkDone, Status, RescheduleDate, Latitude, Longitude, PhotoURL, VisitStartTime, CustomerReachedTime, TravelDuration, TravelKm, VisitEndTime, WorkDuration)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                        """, (today_str, user["EngineerName"], emp_id, user_zone, final_city, final_act, final_cust, final_tkt, final_srv, final_addr, final_cll, final_bll, work_notes.strip(), outcome, r_date_str, fe_lat, fe_lon, photo_path, active_visit["PunchInTime"], _reached_time, _travel_dur, _travel_km, now_time, work_dur_str))
+                             TicketNumber, ServiceID, Address, CustomerLatLong, BTSEndLatLong, WorkDone, Status, RescheduleDate, Latitude, Longitude, PhotoURL, PhotoBase64, VisitStartTime, CustomerReachedTime, TravelDuration, TravelKm, VisitEndTime, WorkDuration)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """, (today_str, user["EngineerName"], emp_id, user_zone, final_city, final_act, final_cust, final_tkt, final_srv, final_addr, final_cll, final_bll, work_notes.strip(), outcome, r_date_str, fe_lat, fe_lon, photo_path, _site_b64, active_visit["PunchInTime"], _reached_time, _travel_dur, _travel_km, now_time, work_dur_str))
 
                         if is_assigned_mode:
                             if outcome == "Completed":
@@ -683,7 +693,7 @@ elif screen == "My Productivity & Canceled Logs":
     my_prod = scope_df(pd.read_sql("SELECT * FROM ProductivityTrackers ORDER BY id DESC", conn))
     my_canc = scope_df(pd.read_sql("SELECT * FROM CanceledPlans ORDER BY id DESC", conn))
 
-    fe_prod_view = my_prod.drop(columns=["PhotoURL"], errors="ignore")
+    fe_prod_view = my_prod.drop(columns=["PhotoURL", "PhotoBase64"], errors="ignore")
     st.subheader("Productivity Records")
     st.dataframe(fe_prod_view, width="stretch", hide_index=True)
     if not fe_prod_view.empty:
@@ -818,13 +828,14 @@ elif screen == "Productivity Details":
     if is_admin_or_gm and not df.empty:
         z_f = st.multiselect("Filter Zones", ZONES, default=ZONES)
         df = df[df["Zone"].isin(z_f)]
-    st.dataframe(df, width="stretch", hide_index=True)
+    df_clean_view = df.drop(columns=["PhotoBase64"], errors="ignore")
+    st.dataframe(df_clean_view, width="stretch", hide_index=True)
 
     if not df.empty:
         fname = f"Productivity_All_Zones_{today_str}.xlsx" if is_admin_or_gm else f"Productivity_{user_zone.replace('/', '_')}_{today_str}.xlsx"
-        st.download_button("Download Productivity Report (Excel)", to_excel_bytes(df, "Productivity"), fname, mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        st.download_button("Download Productivity Report (Excel)", to_excel_bytes(df_clean_view, "Productivity"), fname, mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
-        photo_rows = df[df["PhotoURL"].notna() & (df["PhotoURL"] != "")]
+        photo_rows = df[(df["PhotoURL"].notna() & (df["PhotoURL"] != "")) | (df.get("PhotoBase64", pd.Series(dtype=str)).notna() & (df.get("PhotoBase64", pd.Series(dtype=str)) != ""))]
         if not photo_rows.empty:
             st.divider()
             st.subheader("📸 Uploaded Site Photos (TL / Manager / Admin View)")
@@ -837,6 +848,8 @@ elif screen == "Productivity Details":
             st.caption(f"Date: **{rec_p['VisitDate']}** | Activity: **{rec_p['ActivityType']}** | Outcome: **{rec_p['Status']}** | Notes: {rec_p['WorkDone']}")
             if os.path.exists(str(rec_p["PhotoURL"])):
                 st.image(str(rec_p["PhotoURL"]), width=480)
+            elif "PhotoBase64" in rec_p and rec_p["PhotoBase64"]:
+                st.image(str(rec_p["PhotoBase64"]), width=480)
             else:
                 st.warning("Photo file not found on disk.")
 
@@ -914,26 +927,50 @@ elif screen in ["Employee Details (Zone View)", "Employee & Role Master"]:
                 e_act = st.checkbox("Active", value=bool(rec["Active"]) if rec is not None else True)
 
             if st.form_submit_button("Save Staff", type="primary"):
-                pwh = hash_password(e_pw) if e_pw.strip() else (rec["PasswordHash"] if rec is not None else hash_password("Ishan@2026"))
-                conn.execute("INSERT OR REPLACE INTO EngineerMasters (EmployeeID, EngineerName, MobileNumber, EmailID, PasswordHash, Zone, City, TechRole, UserRole, Status, Active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Available', ?)", (e_id.strip(), e_name.strip(), e_mob.strip(), e_email.strip().lower(), pwh, e_zone, e_city.strip(), e_role, e_role, int(e_act)))
+                plain_pw = e_pw.strip() if e_pw.strip() else ((rec["PlainPassword"] if "PlainPassword" in rec.keys() and rec["PlainPassword"] else "Ishan@2026") if rec is not None else "Ishan@2026")
+                pwh = hash_password(e_pw.strip()) if e_pw.strip() else (rec["PasswordHash"] if rec is not None else hash_password("Ishan@2026"))
+                old_pp = (rec["PhotoPath"] if rec is not None and "PhotoPath" in rec.keys() else "") or ""
+                old_pb = (rec["PhotoBase64"] if rec is not None and "PhotoBase64" in rec.keys() else "") or ""
+                conn.execute("INSERT OR REPLACE INTO EngineerMasters (EmployeeID, EngineerName, MobileNumber, EmailID, PasswordHash, PlainPassword, PhotoPath, PhotoBase64, Zone, City, TechRole, UserRole, Status, Active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Available', ?)", (e_id.strip(), e_name.strip(), e_mob.strip(), e_email.strip().lower(), pwh, plain_pw, old_pp, old_pb, e_zone, e_city.strip(), e_role, e_role, int(e_act)))
                 conn.commit()
                 st.success("Saved!")
                 st.rerun()
+
+        if role == "Admin":
+            st.divider()
+            st.subheader("🔐 Employee Login Credentials (Admin Only)")
+            pw_df = pd.read_sql("SELECT EmployeeID, EngineerName, UserRole, Zone, City, EmailID, COALESCE(NULLIF(PlainPassword, ''), 'Ishan@2026 (Default)') AS Password, Active FROM EngineerMasters ORDER BY EmployeeID", conn)
+            st.dataframe(pw_df, width="stretch", hide_index=True)
 
 elif screen == "Profile Photo & Password":
     st.title("Profile Photo & Password Settings")
     c1, c2 = st.columns(2)
     with c1:
-        st.subheader("Upload Profile Photo")
+        st.subheader("Upload Profile Photo (1 Photo Only)")
         up_pic = st.file_uploader("Choose Photo (PNG/JPG)", type=["png", "jpg", "jpeg"])
-        if up_pic and st.button("Save Profile Photo", type="primary"):
-            p_path = os.path.join(PROFILE_DIR, f"{emp_id}_{up_pic.name}")
+        if up_pic and st.button("Save / Replace Profile Photo", type="primary"):
+            old_path = user.get("PhotoPath") or ""
+            if old_path and os.path.exists(old_path):
+                try:
+                    os.remove(old_path)
+                except Exception:
+                    pass
+            for existing_f in os.listdir(PROFILE_DIR):
+                if existing_f.startswith(f"{emp_id}_"):
+                    try:
+                        os.remove(os.path.join(PROFILE_DIR, existing_f))
+                    except Exception:
+                        pass
+            ext = os.path.splitext(up_pic.name)[1].lower() or ".png"
+            p_path = os.path.join(PROFILE_DIR, f"{emp_id}_avatar{ext}")
+            raw_img = bytes(up_pic.getbuffer())
             with open(p_path, "wb") as f:
-                f.write(up_pic.getbuffer())
-            _p_b64 = "data:image/png;base64," + base64.b64encode(open(p_path, "rb").read()).decode("utf-8")
+                f.write(raw_img)
+            mime_ext = "jpeg" if ext in (".jpg", ".jpeg") else "png"
+            _p_b64 = f"data:image/{mime_ext};base64," + base64.b64encode(raw_img).decode("utf-8")
             conn.execute("UPDATE EngineerMasters SET PhotoPath = ?, PhotoBase64 = ? WHERE EmployeeID = ?", (p_path, _p_b64, emp_id))
             conn.commit()
-            st.success("Profile photo updated!")
+            st.success("Old photo deleted and new profile photo updated!")
             st.rerun()
 
     with c2:
@@ -945,7 +982,7 @@ elif screen == "Profile Photo & Password":
                 if len(npw) < 6 or npw != cpw:
                     st.error("Passwords must match and be at least 6 characters.")
                 else:
-                    conn.execute("UPDATE EngineerMasters SET PasswordHash = ? WHERE EmployeeID = ?", (hash_password(npw), emp_id))
+                    conn.execute("UPDATE EngineerMasters SET PasswordHash = ?, PlainPassword = ? WHERE EmployeeID = ?", (hash_password(npw), npw, emp_id))
                     conn.commit()
                     st.success("Password updated!")
 
