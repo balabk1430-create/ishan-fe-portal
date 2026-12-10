@@ -654,19 +654,7 @@ elif screen == "Assign Tasks & Notifications":
                                  EmployeeID, EngineerName, Zone, City, ActivityType, CustomerName, TicketNumber, ServiceID, Address, CustomerLatLong, BTSEndLatLong, Priority, TaskStatus, RescheduleDate, StatusRemark, UpdatedAt, ReminderSent)
                                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Assigned', ?, ?, ?, 0)
                             """, (today_str, datetime.now().strftime("%H:%M:%S"), user["EmailID"], user["EngineerName"], role, sel_fe["EmployeeID"], sel_fe["EngineerName"], sel_fe["Zone"], sel_fe["City"] or "", t_act, t_cust.strip(), t_ticket.strip(), t_srv.strip(), t_addr.strip(), t_cll.strip(), t_bll.strip(), t_prio, sched_dt_str, team_note, now_ts))
-                            alert_msg = (
-                                f"New {t_prio} Task Assigned
-"
-                                f"Customer: {t_cust.strip()} | Ticket: {t_ticket.strip()}
-"
-                                f"Activity: {t_act}
-"
-                                f"Scheduled: {sched_dt_str}
-"
-                                f"Team: {all_names}
-"
-                                f"Address: {t_addr.strip()}"
-                            )
+                            alert_msg = f"New {t_prio} Task Assigned | Customer: {t_cust.strip()} | Ticket: {t_ticket.strip()} | Activity: {t_act} | Scheduled: {sched_dt_str} | Team: {all_names} | Address: {t_addr.strip()}"
                             send_fe_mobile_alert(sel_fe["EmployeeID"], f"New Task: {t_cust.strip()} ({t_ticket.strip()})", alert_msg, priority="urgent" if t_prio == "Urgent" else "high")
 
                         conn.commit()
