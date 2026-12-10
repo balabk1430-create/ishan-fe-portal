@@ -437,7 +437,7 @@ elif screen == "Punch In / Visit & Punch Out":
                 st.rerun()
         if st.button("🟢 Punch In & Start Activity", type="primary", disabled=(not has_valid_gps)):
             tid = int(picked_tid)
-            conn.execute("INSERT OR REPLACE INTO ActiveVisits (EmployeeID, EngineerName, Zone, City, TaskID, PunchInTime, StartLat, StartLon, Status, CustomerReachedTime, TravelDuration, TravelKm) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Traveling', '', '', 0.0)", (emp_id, user["EngineerName"], user_zone, user["City"], tid, now_time, fe_lat, fe_lon))
+            conn.execute("INSERT OR REPLACE INTO ActiveVisits (EmployeeID, EngineerName, Zone, City, TaskID, PunchInTime, Latitude, Longitude, Status, CustomerReachedTime, TravelDuration, TravelKm) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Traveling', '', '', 0.0)", (emp_id, user["EngineerName"], user_zone, user["City"], tid, now_time, fe_lat, fe_lon))
             if not today_att or not today_att["PunchInTime"] or today_att["PunchInTime"] == "—":
                 conn.execute("INSERT OR REPLACE INTO DailyAttendance VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, ?, NULL, NULL)", (today_str, emp_id, user["EngineerName"], user_zone, user["City"], now_time, present_in_label))
             else:
@@ -490,7 +490,7 @@ elif screen == "Punch In / Visit & Punch Out":
                         "SELECT Latitude, Longitude FROM LocationHistory WHERE EmployeeID = ? AND RecordedAt >= ? ORDER BY id ASC",
                         (emp_id, start_ts_full)
                     ).fetchall()
-                    pts = [(active_visit["StartLat"], active_visit["StartLon"])] + [(r[0], r[1]) for r in hist_pts] + [(fe_lat, fe_lon)]
+                    _s_lat = active_visit["Latitude"] if "Latitude" in _av_keys else (active_visit["StartLat"] if "StartLat" in _av_keys else fe_lat); _s_lon = active_visit["Longitude"] if "Longitude" in _av_keys else (active_visit["StartLon"] if "StartLon" in _av_keys else fe_lon); pts = [(_s_lat, _s_lon)] + [(r[0], r[1]) for r in hist_pts] + [(fe_lat, fe_lon)]
                     total_km = 0.0
                     for i in range(1, len(pts)):
                         try:
