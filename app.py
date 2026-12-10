@@ -616,7 +616,7 @@ elif screen == "Assign Tasks & Notifications":
         else:
             with st.form("assign_form", clear_on_submit=True):
                 fe_map = {f"{r['EngineerName']} ({r['EmployeeID']}) — {r['Zone']} / {r['City']}": r for _, r in scoped_fes.iterrows()}
-                sel_fe = fe_map[st.selectbox("Field Engineer *", list(fe_map.keys()))]
+                picked_fe_labels = st.multiselect("Field Engineers (Select 1 or More) *", list(fe_map.keys()))
                 c1, c2 = st.columns(2)
                 with c1:
                     t_act = st.selectbox("Activity Type *", ACTIVITY_OPTIONS)
@@ -636,21 +636,41 @@ elif screen == "Assign Tasks & Notifications":
                     t_stime = st.time_input("Scheduled Time *", value=(datetime.now() + timedelta(hours=2)).time())
 
                 if st.form_submit_button("Assign Task & Send Mobile Alert", type="primary"):
-                    if not t_cust.strip() or not t_ticket.strip() or not t_srv.strip():
+                    if not picked_fe_labels:
+                        st.error("Please select at least one Field Engineer.")
+                    elif not t_cust.strip() or not t_ticket.strip() or not t_srv.strip():
                         st.error("Customer Name, Ticket Number, and Service ID are required.")
                     else:
                         now_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                         sched_dt_str = f"{t_sdate.strftime('%Y-%m-%d')} {t_stime.strftime('%H:%M')}"
-                        conn.execute("""
-                            INSERT INTO AssignedTasks
-                            (CreatedDate, CreatedTime, AssignedByEmail, AssignedByName, AssignedByRole,
-                             EmployeeID, EngineerName, Zone, City, ActivityType, CustomerName, TicketNumber, ServiceID, Address, CustomerLatLong, BTSEndLatLong, Priority, TaskStatus, RescheduleDate, StatusRemark, UpdatedAt, ReminderSent)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Assigned', ?, 'Pending with FE', ?, 0)
-                        """, (today_str, datetime.now().strftime("%H:%M:%S"), user["EmailID"], user["EngineerName"], role, sel_fe["EmployeeID"], sel_fe["EngineerName"], sel_fe["Zone"], sel_fe["City"] or "", t_act, t_cust.strip(), t_ticket.strip(), t_srv.strip(), t_addr.strip(), t_cll.strip(), t_bll.strip(), t_prio, sched_dt_str, now_ts))
+                        sel_fes_list = [fe_map[lbl] for lbl in picked_fe_labels]
+                        all_names = ", ".join([f"{x['EngineerName']} ({x['EmployeeID']})" for x in sel_fes_list])
+                        team_note = f"Joint Task ({all_names})" if len(sel_fes_list) > 1 else "Pending with FE"
+
+                        for sel_fe in sel_fes_list:
+                            conn.execute("""
+                                INSERT INTO AssignedTasks
+                                (CreatedDate, CreatedTime, AssignedByEmail, AssignedByName, AssignedByRole,
+                                 EmployeeID, EngineerName, Zone, City, ActivityType, CustomerName, TicketNumber, ServiceID, Address, CustomerLatLong, BTSEndLatLong, Priority, TaskStatus, RescheduleDate, StatusRemark, UpdatedAt, ReminderSent)
+                                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Assigned', ?, ?, ?, 0)
+                            """, (today_str, datetime.now().strftime("%H:%M:%S"), user["EmailID"], user["EngineerName"], role, sel_fe["EmployeeID"], sel_fe["EngineerName"], sel_fe["Zone"], sel_fe["City"] or "", t_act, t_cust.strip(), t_ticket.strip(), t_srv.strip(), t_addr.strip(), t_cll.strip(), t_bll.strip(), t_prio, sched_dt_str, team_note, now_ts))
+                            alert_msg = (
+                                f"New {t_prio} Task Assigned
+"
+                                f"Customer: {t_cust.strip()} | Ticket: {t_ticket.strip()}
+"
+                                f"Activity: {t_act}
+"
+                                f"Scheduled: {sched_dt_str}
+"
+                                f"Team: {all_names}
+"
+                                f"Address: {t_addr.strip()}"
+                            )
+                            send_fe_mobile_alert(sel_fe["EmployeeID"], f"New Task: {t_cust.strip()} ({t_ticket.strip()})", alert_msg, priority="urgent" if t_prio == "Urgent" else "high")
+
                         conn.commit()
-                        alert_msg = f"New {t_prio} Task\nCustomer: {t_cust.strip()} | Ticket: {t_ticket.strip()}\nActivity: {t_act}\nScheduled: {sched_dt_str}\nAddress: {t_addr.strip()}"
-                        send_fe_mobile_alert(sel_fe["EmployeeID"], f"New Task: {t_cust.strip()} ({t_ticket.strip()})", alert_msg, priority="urgent" if t_prio == "Urgent" else "high")
-                        st.success(f"Task ({t_prio}) assigned to {sel_fe['EngineerName']} for {sched_dt_str} & mobile alert sent!")
+                        st.success(f"Task ({t_prio}) assigned to {len(sel_fes_list)} engineer(s): {all_names} & mobile alerts sent!")
                         st.rerun()
 
     check_1hr_task_reminders(conn)
