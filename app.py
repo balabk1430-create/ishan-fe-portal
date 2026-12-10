@@ -49,6 +49,13 @@ init_database()
 conn = get_connection()
 
 import math
+from zoneinfo import ZoneInfo
+
+IST_TZ = ZoneInfo("Asia/Kolkata")
+
+def ist_now():
+    return datetime.now(IST_TZ).replace(tzinfo=None)
+
 
 def _haversine_km(lat1, lon1, lat2, lon2):
     R = 6371.0
@@ -180,7 +187,7 @@ user = dict(user_row)
 role = str(user["UserRole"]).strip()
 user_zone = str(user["Zone"]).strip()
 emp_id = user["EmployeeID"]
-now_dt = datetime.now()
+now_dt = ist_now()
 today_str = now_dt.strftime("%Y-%m-%d")
 is_sunday = (now_dt.weekday() == 6)
 
@@ -373,8 +380,8 @@ elif screen == "Punch In / Visit & Punch Out":
 
     today_att = conn.execute("SELECT * FROM DailyAttendance WHERE AttendanceDate = ? AND EmployeeID = ?", (today_str, emp_id)).fetchone()
 
-    now_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    now_time = datetime.now().strftime("%H:%M:%S")
+    now_ts = ist_now().strftime("%Y-%m-%d %H:%M:%S")
+    now_time = ist_now().strftime("%I:%M:%S %p")
 
     if active_visit:
         conn.execute("INSERT OR REPLACE INTO EngineerLocations VALUES (?, ?, ?, ?, ?, ?, 'In Active Visit', ?)", (emp_id, user["EngineerName"], user_zone, user["City"], fe_lat, fe_lon, now_ts))
@@ -559,7 +566,7 @@ elif screen == "Punch In / Visit & Punch Out":
                     elif photo is None:
                         st.error("📸 Site Photo is mandatory! Please upload a photo before saving.")
                     else:
-                        photo_path = os.path.join(UPLOAD_DIR, f"{datetime.now().strftime('%Y%m%d_%H%M%S')}_{photo.name}")
+                        photo_path = os.path.join(UPLOAD_DIR, f"{ist_now().strftime('%Y%m%d_%H%M%S')}_{photo.name}")
                         with open(photo_path, "wb") as f:
                             f.write(photo.getbuffer())
 
@@ -616,7 +623,7 @@ elif screen == "Punch In / Visit & Punch Out":
 elif screen == "Apply Leave":
     st.title("Apply Leave")
     with st.form("fe_leave_form"):
-        l_date = st.date_input("Leave Date", value=datetime.now().date())
+        l_date = st.date_input("Leave Date", value=ist_now().date())
         l_type = st.selectbox("Leave Type *", ["Personal Leave", "Medical Leave", "Casual / Other Leave"])
         l_reason = st.text_area("Leave Reason *")
         if st.form_submit_button("Submit Leave Request", type="primary"):
@@ -700,9 +707,9 @@ elif screen == "Assign Tasks & Notifications":
 
                 sd1, sd2 = st.columns(2)
                 with sd1:
-                    t_sdate = st.date_input("Scheduled Date *", value=datetime.now().date())
+                    t_sdate = st.date_input("Scheduled Date *", value=ist_now().date())
                 with sd2:
-                    t_stime = st.time_input("Scheduled Time *", value=(datetime.now() + timedelta(hours=2)).time())
+                    t_stime = st.time_input("Scheduled Time *", value=(ist_now() + timedelta(hours=2)).time())
 
                 if st.form_submit_button("Assign Task & Send Mobile Alert", type="primary"):
                     if not picked_fe_labels:
@@ -710,7 +717,7 @@ elif screen == "Assign Tasks & Notifications":
                     elif not t_cust.strip() or not t_ticket.strip() or not t_srv.strip():
                         st.error("Customer Name, Ticket Number, and Service ID are required.")
                     else:
-                        now_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                        now_ts = ist_now().strftime("%Y-%m-%d %H:%M:%S")
                         sched_dt_str = f"{t_sdate.strftime('%Y-%m-%d')} {t_stime.strftime('%H:%M')}"
                         sel_fes_list = [fe_map[lbl] for lbl in picked_fe_labels]
                         all_names = ", ".join([f"{x['EngineerName']} ({x['EmployeeID']})" for x in sel_fes_list])
@@ -722,7 +729,7 @@ elif screen == "Assign Tasks & Notifications":
                                 (CreatedDate, CreatedTime, AssignedByEmail, AssignedByName, AssignedByRole,
                                  EmployeeID, EngineerName, Zone, City, ActivityType, CustomerName, TicketNumber, ServiceID, Address, CustomerLatLong, BTSEndLatLong, Priority, TaskStatus, RescheduleDate, StatusRemark, UpdatedAt, ReminderSent)
                                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Assigned', ?, ?, ?, 0)
-                            """, (today_str, datetime.now().strftime("%H:%M:%S"), user["EmailID"], user["EngineerName"], role, sel_fe["EmployeeID"], sel_fe["EngineerName"], sel_fe["Zone"], sel_fe["City"] or "", t_act, t_cust.strip(), t_ticket.strip(), t_srv.strip(), t_addr.strip(), t_cll.strip(), t_bll.strip(), t_prio, sched_dt_str, team_note, now_ts))
+                            """, (today_str, ist_now().strftime("%I:%M:%S %p"), user["EmailID"], user["EngineerName"], role, sel_fe["EmployeeID"], sel_fe["EngineerName"], sel_fe["Zone"], sel_fe["City"] or "", t_act, t_cust.strip(), t_ticket.strip(), t_srv.strip(), t_addr.strip(), t_cll.strip(), t_bll.strip(), t_prio, sched_dt_str, team_note, now_ts))
                             alert_msg = f"New {t_prio} Task Assigned | Customer: {t_cust.strip()} | Ticket: {t_ticket.strip()} | Activity: {t_act} | Scheduled: {sched_dt_str} | Team: {all_names} | Address: {t_addr.strip()}"
                             send_fe_mobile_alert(sel_fe["EmployeeID"], f"New Task: {t_cust.strip()} ({t_ticket.strip()})", alert_msg, priority="urgent" if t_prio == "Urgent" else "high")
 
@@ -744,7 +751,7 @@ elif screen == "Assign Tasks & Notifications":
                     if not c_rem.strip():
                         st.error("Please enter a cancellation reason.")
                     else:
-                        conn.execute("UPDATE AssignedTasks SET TaskStatus='Cancelled', StatusRemark=?, UpdatedAt=? WHERE id=?", (f"Cancelled: {c_rem.strip()}", datetime.now().strftime("%Y-%m-%d %H:%M:%S"), int(sel_t["id"])))
+                        conn.execute("UPDATE AssignedTasks SET TaskStatus='Cancelled', StatusRemark=?, UpdatedAt=? WHERE id=?", (f"Cancelled: {c_rem.strip()}", ist_now().strftime("%Y-%m-%d %H:%M:%S"), int(sel_t["id"])))
                         conn.commit()
                         send_fe_mobile_alert(sel_t["EmployeeID"], f"Task Cancelled: {sel_t['CustomerName']}", f"Task #{sel_t['id']} ({sel_t['TicketNumber']}) CANCELLED.\nReason: {c_rem.strip()}", priority="high")
                         st.warning("Task cancelled & mobile alert sent!")
@@ -752,13 +759,13 @@ elif screen == "Assign Tasks & Notifications":
             elif act_choice == "Reschedule Task":
                 rc1, rc2 = st.columns(2)
                 with rc1:
-                    nr_date = st.date_input("New Date *", value=datetime.now().date(), key="mod_r_d")
+                    nr_date = st.date_input("New Date *", value=ist_now().date(), key="mod_r_d")
                 with rc2:
-                    nr_time = st.time_input("New Time *", value=(datetime.now() + timedelta(hours=2)).time(), key="mod_r_t")
+                    nr_time = st.time_input("New Time *", value=(ist_now() + timedelta(hours=2)).time(), key="mod_r_t")
                 r_rem = st.text_input("Reschedule Note *", key="mod_r_rem")
                 if st.button("Confirm Reschedule & Set 1-Hr Reminder", type="primary", key="mod_r_btn"):
                     new_s = f"{nr_date.strftime('%Y-%m-%d')} {nr_time.strftime('%H:%M')}"
-                    conn.execute("UPDATE AssignedTasks SET TaskStatus='Rescheduled', RescheduleDate=?, StatusRemark=?, UpdatedAt=?, ReminderSent=0 WHERE id=?", (new_s, f"Rescheduled to {new_s}: {r_rem.strip()}", datetime.now().strftime("%Y-%m-%d %H:%M:%S"), int(sel_t["id"])))
+                    conn.execute("UPDATE AssignedTasks SET TaskStatus='Rescheduled', RescheduleDate=?, StatusRemark=?, UpdatedAt=?, ReminderSent=0 WHERE id=?", (new_s, f"Rescheduled to {new_s}: {r_rem.strip()}", ist_now().strftime("%Y-%m-%d %H:%M:%S"), int(sel_t["id"])))
                     conn.commit()
                     send_fe_mobile_alert(sel_t["EmployeeID"], f"Rescheduled: {sel_t['CustomerName']} -> {new_s}", f"Task #{sel_t['id']} ({sel_t['TicketNumber']}) rescheduled to {new_s}.\nNote: {r_rem.strip()}\n(1-hr reminder set)", priority="high")
                     st.success(f"Rescheduled to {new_s} & 1-hr reminder armed!")
