@@ -165,6 +165,7 @@ _is_mobile_device = any(k in _ua_str for k in ["android", "iphone", "ipad", "ipo
 _can_use_desktop = (is_admin_or_gm or can_edit_staff or is_tl_or_mgr)
 
 if not _can_use_desktop:
+    from streamlit_js_eval import streamlit_js_eval
     _standalone_val = streamlit_js_eval(
         js_expressions="(window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) ? 'YES' : 'NO'",
         key=f"pwa_standalone_chk_{emp_id}"
