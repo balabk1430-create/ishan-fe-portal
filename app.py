@@ -26,17 +26,12 @@ st.markdown("""
     [data-testid="stToolbar"] {display: none !important;}
     header {background: transparent !important;}
     [data-testid="stHeaderActionElements"] {display: none !important;}
-    </style>
-<style>
 .stApp, .stApp p, .stApp h1, .stApp h2, .stApp h3, .stApp label, .stApp span, [data-testid="stMarkdownContainer"] {
     color: #FFFFFF !important;
 }
 [data-testid="stCaptionContainer"], .stCaption {
     color: #CBD5E1 !important;
 }
-</style>
-
-    <style>
     </style>
 """, unsafe_allow_html=True)
 st.markdown("""
@@ -455,6 +450,7 @@ elif screen == "Punch In / Visit & Punch Out":
         ])
 
         with t_done:
+            outcome = st.selectbox("Activity Outcome *", ["Completed", "Pending", "Rescheduled"], key=f"fe_outcome_{active_visit['TaskID']}")
             with st.form("submit_activity_form", clear_on_submit=True):
                 c1, c2 = st.columns(2)
                 with c1:
@@ -472,11 +468,9 @@ elif screen == "Punch In / Visit & Punch Out":
                     cust_ll = st.text_input("Customer End Lat/Long *", value=(linked_task["CustomerLatLong"] or "") if is_assigned_mode else f"{fe_lat:.5f}, {fe_lon:.5f}", disabled=is_assigned_mode)
                     bts_ll = st.text_input("BTS End Lat/Long *", value=(linked_task["BTSEndLatLong"] or "") if is_assigned_mode else "", disabled=is_assigned_mode)
 
-                c_out1, c_out2 = st.columns(2)
-                with c_out1:
-                    outcome = st.selectbox("Activity Outcome *", ["Completed", "Pending", "Rescheduled"])
-                with c_out2:
-                    resched_date = st.date_input("Rescheduled Date (Required if Rescheduled)", value=now_dt.date() + timedelta(days=1))
+                resched_date = None
+                if outcome in ["Pending", "Rescheduled"]:
+                    resched_date = st.date_input("Rescheduled / Next Planned Date *", value=now_dt.date() + timedelta(days=1))
 
                 work_notes = st.text_area("Work Done / Pending Reason / Reschedule Reason (Mandatory) *")
                 photo = st.file_uploader("Upload Site Photo (Mandatory) *", type=["png", "jpg", "jpeg"])
@@ -490,7 +484,7 @@ elif screen == "Punch In / Visit & Punch Out":
                     final_addr = (linked_task["Address"] or "") if is_assigned_mode else addr_val.strip()
                     final_cll = (linked_task["CustomerLatLong"] or "") if is_assigned_mode else cust_ll.strip()
                     final_bll = (linked_task["BTSEndLatLong"] or "") if is_assigned_mode else bts_ll.strip()
-                    r_date_str = resched_date.strftime("%Y-%m-%d") if outcome == "Rescheduled" else ""
+                    r_date_str = resched_date.strftime("%Y-%m-%d") if (outcome in ["Pending", "Rescheduled"] and resched_date) else ""
 
                     if not final_cust or not final_tkt or not work_notes.strip():
                         st.error("Customer Name, Ticket Number, and Work Done / Pending / Reschedule Reason are required.")
