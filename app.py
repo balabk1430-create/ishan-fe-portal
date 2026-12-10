@@ -931,7 +931,7 @@ elif screen == "Profile Photo & Password":
             with open(p_path, "wb") as f:
                 f.write(up_pic.getbuffer())
             _p_b64 = "data:image/png;base64," + base64.b64encode(open(p_path, "rb").read()).decode("utf-8")
-                conn.execute("UPDATE EngineerMasters SET PhotoPath = ?, PhotoBase64 = ? WHERE EmployeeID = ?", (p_path, _p_b64, emp_id))
+            conn.execute("UPDATE EngineerMasters SET PhotoPath = ?, PhotoBase64 = ? WHERE EmployeeID = ?", (p_path, _p_b64, emp_id))
             conn.commit()
             st.success("Profile photo updated!")
             st.rerun()
