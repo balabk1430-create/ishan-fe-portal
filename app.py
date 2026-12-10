@@ -326,7 +326,7 @@ if screen == "Dashboard":
 
 elif screen == "Punch In / Visit & Punch Out":
     st.title(f"Field Engineer Portal — {user['EngineerName']}")
-    gps_badge = f"`{fe_lat:.5f}, {fe_lon:.5f}` (Active Visit Tracking ON)" if (active_visit and has_valid_gps) else ("Ready (Starts on Punch In)" if has_valid_gps else "OFF (Turn ON GPS to Start Visit)")
+    gps_badge = f"`{fe_lat:.5f}, {fe_lon:.5f}` (Active Visit Tracking ON)" if (active_visit and has_valid_gps and fe_lat is not None and fe_lon is not None) else ("Ready (Starts on Punch In)" if has_valid_gps else "OFF (Turn ON GPS to Start Visit)")
     st.caption(f"Zone: **{user_zone}** | City: **{user['City']}** | Date: **{today_str}** | GPS: {gps_badge}" + (" | **Sunday (Extra Work = Present)**" if is_sunday else ""))
 
     active_visit = conn.execute("SELECT * FROM ActiveVisits WHERE EmployeeID = ?", (emp_id,)).fetchone()
