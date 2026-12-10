@@ -280,10 +280,30 @@ def scope_df(df: pd.DataFrame) -> pd.DataFrame:
 if os.path.exists("ishan_logo.svg"):
     st.sidebar.image("ishan_logo.svg", width="stretch")
 
+_avatar_html = ""
 if user.get("PhotoPath") and os.path.exists(user["PhotoPath"]):
-    st.sidebar.image(user["PhotoPath"], width=110)
+    with open(user["PhotoPath"], "rb") as _pf:
+        _b64_img = base64.b64encode(_pf.read()).decode("utf-8")
+    _ext = os.path.splitext(user["PhotoPath"])[1].lower().lstrip(".") or "png"
+    if _ext == "jpg":
+        _ext = "jpeg"
+    _avatar_html = f'<img src="data:image/{_ext};base64,{_b64_img}" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid #34d399;flex-shrink:0;" />'
 
-st.sidebar.success(f"**{user['EngineerName']}**\n\nID: `{emp_id}` | Role: `{role}`\n\nZone: `{user_zone}`")
+st.sidebar.markdown(
+    f"""
+    <div style="background-color:rgba(16,185,129,0.16);border:1px solid rgba(52,211,153,0.4);border-radius:10px;padding:12px;margin-bottom:10px;">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px;">
+            {_avatar_html}
+            <div style="font-size:15px;font-weight:700;color:#ffffff;line-height:1.25;">{user['EngineerName']}</div>
+        </div>
+        <div style="font-size:12px;color:#cbd5e1;line-height:1.6;">
+            ID: <code style="color:#6ee7b7;background:rgba(0,0,0,0.3);padding:1px 5px;border-radius:4px;">{emp_id}</code> | Role: <code style="color:#6ee7b7;background:rgba(0,0,0,0.3);padding:1px 5px;border-radius:4px;">{role}</code><br>
+            Zone: <code style="color:#6ee7b7;background:rgba(0,0,0,0.3);padding:1px 5px;border-radius:4px;">{user_zone}</code>
+        </div>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
 
 tasks_all = sort_by_priority(pd.read_sql("SELECT * FROM AssignedTasks ORDER BY id DESC", conn))
 scoped_tasks = scope_df(tasks_all)
