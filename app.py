@@ -95,6 +95,11 @@ def ensure_travel_columns(db_conn):
     db_conn.commit()
 
 ensure_travel_columns(conn)
+try:
+    conn.execute("ALTER TABLE EngineerMasters ADD COLUMN PhotoBase64 TEXT DEFAULT ''")
+    conn.commit()
+except Exception:
+    pass
 
 
 if st.query_params.get("run_reminders") == "1":
@@ -280,14 +285,18 @@ def scope_df(df: pd.DataFrame) -> pd.DataFrame:
 if os.path.exists("ishan_logo.svg"):
     st.sidebar.image("ishan_logo.svg", width="stretch")
 
-_avatar_html = ""
+_initials = "".join([p[0].upper() for p in str(user.get("EngineerName", "U")).split()[:2]]) or "U"
+_avatar_html = f'<div style="width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#10b981,#0284c7);color:#ffffff;font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;border:2px solid #34d399;flex-shrink:0;">{_initials}</div>'
+
 if user.get("PhotoPath") and os.path.exists(user["PhotoPath"]):
     with open(user["PhotoPath"], "rb") as _pf:
         _b64_img = base64.b64encode(_pf.read()).decode("utf-8")
     _ext = os.path.splitext(user["PhotoPath"])[1].lower().lstrip(".") or "png"
     if _ext == "jpg":
         _ext = "jpeg"
-    _avatar_html = f'<img src="data:image/{_ext};base64,{_b64_img}" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid #34d399;flex-shrink:0;" />'
+    _avatar_html = f'<img src="data:image/{_ext};base64,{_b64_img}" style="width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #34d399;flex-shrink:0;" />'
+elif user.get("PhotoBase64"):
+    _avatar_html = f'<img src="{user["PhotoBase64"]}" style="width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #34d399;flex-shrink:0;" />'
 
 st.sidebar.markdown(
     f'<div style="background-color:rgba(16,185,129,0.16);border:1px solid rgba(52,211,153,0.4);border-radius:10px;padding:12px;margin-bottom:10px;">'
@@ -921,7 +930,8 @@ elif screen == "Profile Photo & Password":
             p_path = os.path.join(PROFILE_DIR, f"{emp_id}_{up_pic.name}")
             with open(p_path, "wb") as f:
                 f.write(up_pic.getbuffer())
-            conn.execute("UPDATE EngineerMasters SET PhotoPath = ? WHERE EmployeeID = ?", (p_path, emp_id))
+            _p_b64 = "data:image/png;base64," + base64.b64encode(open(p_path, "rb").read()).decode("utf-8")
+                conn.execute("UPDATE EngineerMasters SET PhotoPath = ?, PhotoBase64 = ? WHERE EmployeeID = ?", (p_path, _p_b64, emp_id))
             conn.commit()
             st.success("Profile photo updated!")
             st.rerun()
