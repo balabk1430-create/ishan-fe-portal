@@ -48,6 +48,35 @@ os.makedirs(PROFILE_DIR, exist_ok=True)
 init_database()
 conn = get_connection()
 
+import math
+
+def _haversine_km(lat1, lon1, lat2, lon2):
+    R = 6371.0
+    p1, p2 = math.radians(float(lat1)), math.radians(float(lat2))
+    dp = math.radians(float(lat2) - float(lat1))
+    dl = math.radians(float(lon2) - float(lon1))
+    a = math.sin(dp / 2.0) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2.0) ** 2
+    return 2.0 * R * math.atan2(math.sqrt(a), math.sqrt(1.0 - a))
+
+def ensure_travel_columns(db_conn):
+    for stmt in [
+        "ALTER TABLE ActiveVisits ADD COLUMN CustomerReachedTime TEXT DEFAULT ''",
+        "ALTER TABLE ActiveVisits ADD COLUMN TravelDuration TEXT DEFAULT ''",
+        "ALTER TABLE ActiveVisits ADD COLUMN TravelKm REAL DEFAULT 0.0",
+        "ALTER TABLE ProductivityTrackers ADD COLUMN CustomerReachedTime TEXT DEFAULT ''",
+        "ALTER TABLE ProductivityTrackers ADD COLUMN TravelDuration TEXT DEFAULT ''",
+        "ALTER TABLE ProductivityTrackers ADD COLUMN TravelKm REAL DEFAULT 0.0",
+        "ALTER TABLE ProductivityTrackers ADD COLUMN WorkDuration TEXT DEFAULT ''"
+    ]:
+        try:
+            db_conn.execute(stmt)
+        except Exception:
+            pass
+    db_conn.commit()
+
+ensure_travel_columns(conn)
+
+
 if st.query_params.get("run_reminders") == "1":
     check_1hr_task_reminders(conn)
     st.write("REMINDERS_CHECKED_IST")
@@ -408,7 +437,7 @@ elif screen == "Punch In / Visit & Punch Out":
                 st.rerun()
         if st.button("🟢 Punch In & Start Activity", type="primary", disabled=(not has_valid_gps)):
             tid = int(picked_tid)
-            conn.execute("INSERT OR REPLACE INTO ActiveVisits VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Active')", (emp_id, user["EngineerName"], user_zone, user["City"], tid, now_time, fe_lat, fe_lon))
+            conn.execute("INSERT OR REPLACE INTO ActiveVisits (EmployeeID, EngineerName, Zone, City, TaskID, PunchInTime, StartLat, StartLon, Status, CustomerReachedTime, TravelDuration, TravelKm) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Traveling', '', '', 0.0)", (emp_id, user["EngineerName"], user_zone, user["City"], tid, now_time, fe_lat, fe_lon))
             if not today_att or not today_att["PunchInTime"] or today_att["PunchInTime"] == "—":
                 conn.execute("INSERT OR REPLACE INTO DailyAttendance VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, ?, NULL, NULL)", (today_str, emp_id, user["EngineerName"], user_zone, user["City"], now_time, present_in_label))
             else:
@@ -443,6 +472,45 @@ elif screen == "Punch In / Visit & Punch Out":
             st.info(f"🔒 **Assigned Task #{linked_task['id']} [{linked_task['Priority']}] Loaded** (Ticket: **{linked_task['TicketNumber']}** | Service ID: **{linked_task['ServiceID']}**) — Only assigned task details are shown and locked.")
         else:
             st.info("🛠️ **Unassigned Mode — PM Activity**: No task assigned, so Activity Type is locked to **PM Activity**. Enter site details below.")
+
+        _av_keys = list(active_visit.keys()) if hasattr(active_visit, "keys") else []
+        _reached_time = (active_visit["CustomerReachedTime"] or "") if "CustomerReachedTime" in _av_keys else ""
+        _travel_dur = (active_visit["TravelDuration"] or "") if "TravelDuration" in _av_keys else ""
+        _travel_km = float(active_visit["TravelKm"] or 0.0) if "TravelKm" in _av_keys else 0.0
+
+        if not _reached_time:
+            st.warning(f"🚗 **In Transit to Customer Site** — Started at **{active_visit['PunchInTime']}** | Live GPS Tracking Active")
+            if st.button("📍 Customer End Reached (Stop Travel & Unlock Productivity)", type="primary", width="stretch"):
+                if not has_valid_gps or fe_lat is None or fe_lon is None:
+                    st.error("📍 Phone GPS is OFF! Please enable Location before marking Customer End Reached.")
+                else:
+                    t_dur = calc_working_hours(active_visit["PunchInTime"], now_time)
+                    start_ts_full = f"{today_str} {active_visit['PunchInTime']}"
+                    hist_pts = conn.execute(
+                        "SELECT Latitude, Longitude FROM LocationHistory WHERE EmployeeID = ? AND RecordedAt >= ? ORDER BY id ASC",
+                        (emp_id, start_ts_full)
+                    ).fetchall()
+                    pts = [(active_visit["StartLat"], active_visit["StartLon"])] + [(r[0], r[1]) for r in hist_pts] + [(fe_lat, fe_lon)]
+                    total_km = 0.0
+                    for i in range(1, len(pts)):
+                        try:
+                            total_km += _haversine_km(pts[i-1][0], pts[i-1][1], pts[i][0], pts[i][1])
+                        except Exception:
+                            pass
+                    total_km = round(total_km, 2)
+                    conn.execute(
+                        "UPDATE ActiveVisits SET Status = 'On Site', CustomerReachedTime = ?, TravelDuration = ?, TravelKm = ? WHERE EmployeeID = ?",
+                        (now_time, t_dur, total_km, emp_id)
+                    )
+                    conn.execute("INSERT OR REPLACE INTO EngineerLocations VALUES (?, ?, ?, ?, ?, ?, 'Reached Customer End (On Site)', ?)", (emp_id, user["EngineerName"], user_zone, user["City"], fe_lat, fe_lon, now_ts))
+                    conn.commit()
+                    st.success(f"Customer End Reached at {now_time}! Travel Time: {t_dur} | Distance: {total_km} km")
+                    st.rerun()
+
+            st.info("ℹ️ **Productivity submission form is locked until you click `Customer End Reached` above.**")
+            st.stop()
+
+        st.success(f"✅ **On-Site at Customer End** | Travel Start: **{active_visit['PunchInTime']}** → Reached: **{_reached_time}** | Travel Time: **{_travel_dur}** | Distance: **{_travel_km} km**")
 
         t_done, t_cancel = st.tabs([
             "? Submit Assigned Task Productivity" if is_assigned_mode else "? Submit Activity (Completed / Pending / Rescheduled)",
@@ -495,12 +563,13 @@ elif screen == "Punch In / Visit & Punch Out":
                         with open(photo_path, "wb") as f:
                             f.write(photo.getbuffer())
 
+                        work_dur_str = calc_working_hours(_reached_time, now_time) if _reached_time else calc_working_hours(active_visit["PunchInTime"], now_time)
                         conn.execute("""
                             INSERT INTO ProductivityTrackers
                             (VisitDate, EngineerName, EmployeeID, Zone, City, ActivityType, CustomerName,
-                             TicketNumber, ServiceID, Address, CustomerLatLong, BTSEndLatLong, WorkDone, Status, RescheduleDate, Latitude, Longitude, PhotoURL, VisitStartTime, VisitEndTime)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                        """, (today_str, user["EngineerName"], emp_id, user_zone, final_city, final_act, final_cust, final_tkt, final_srv, final_addr, final_cll, final_bll, work_notes.strip(), outcome, r_date_str, fe_lat, fe_lon, photo_path, active_visit["PunchInTime"], now_time))
+                             TicketNumber, ServiceID, Address, CustomerLatLong, BTSEndLatLong, WorkDone, Status, RescheduleDate, Latitude, Longitude, PhotoURL, VisitStartTime, CustomerReachedTime, TravelDuration, TravelKm, VisitEndTime, WorkDuration)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """, (today_str, user["EngineerName"], emp_id, user_zone, final_city, final_act, final_cust, final_tkt, final_srv, final_addr, final_cll, final_bll, work_notes.strip(), outcome, r_date_str, fe_lat, fe_lon, photo_path, active_visit["PunchInTime"], _reached_time, _travel_dur, _travel_km, now_time, work_dur_str))
 
                         if is_assigned_mode:
                             if outcome == "Completed":
