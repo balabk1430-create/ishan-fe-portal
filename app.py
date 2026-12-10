@@ -29,6 +29,19 @@ st.markdown("""
 .stApp, .stApp p, .stApp h1, .stApp h2, .stApp h3, .stApp label, .stApp span, [data-testid="stMarkdownContainer"] {
     color: #FFFFFF !important;
 }
+
+iframe[title*="streamlit_js_eval"], iframe[title*="st_autorefresh"], [data-testid="stCustomComponentV1"], .element-container:has(iframe) {
+    height: 0px !important;
+    min-height: 0px !important;
+    max-height: 0px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    border: none !important;
+}
+
+.dummy {
+}
 [data-testid="stCaptionContainer"], .stCaption {
     color: #CBD5E1 !important;
 }
@@ -401,7 +414,7 @@ elif screen == "Punch In / Visit & Punch Out":
             st.info(f"Shift Completed Today | Punch In: **{today_att['PunchInTime']}** | Punch Out: **{today_att['PunchOutTime']}** | Working Hours: **{today_att['WorkingHours']}** (GPS Stopped)")
         else:
             col_s1, col_s2 = st.columns([3, 1])
-            col_s1.success(f"Shift Active | First Punch In: **{today_att['PunchInTime']}** | Status: **{today_att['AttendanceStatus']}** | GPS: **ON**")
+            col_s1.success(f"Shift Active | First Punch In: **{today_att['PunchInTime']}** | Status: **{today_att['AttendanceStatus'] or present_in_label}** | GPS: **ON**")
             if col_s2.button("🔴 Punch Out (End Shift & Stop GPS)", type="primary", width="stretch"):
                 if active_visit:
                     st.error("Complete, put Pending, Reschedule, or Cancel your current active visit before Punching Out.")
