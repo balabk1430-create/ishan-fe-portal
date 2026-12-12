@@ -987,3 +987,8 @@ elif screen == "Profile Photo & Password":
                     st.success("Password updated!")
 
 
+
+# --- HIDE STREAMLIT TOOLBAR FOR NON-ADMINS ---
+import streamlit as _st_tb
+if _st_tb.session_state.get("UserRole") != "Admin":
+    _st_tb.markdown("<style>#MainMenu, header, footer, [data-testid='stToolbar'], [data-testid='stDecoration'] {display: none !important;}</style>", unsafe_allow_html=True)
