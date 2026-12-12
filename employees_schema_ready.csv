@@ -1,4 +1,4 @@
-﻿EmployeeID,EngineerName,MobileNumber,EmailID,ProfilePic,Zone,City,Branch,Office,Department,SubDepartment,Designation,TechRole,UserRole,Status,Active,PhotoBase64,PlainPassword
+EmployeeID,EngineerName,MobileNumber,EmailID,ProfilePic,Zone,City,Branch,Office,Department,SubDepartment,Designation,TechRole,UserRole,Status,Active,PhotoBase64,PlainPassword
 11006,Balakumaran M,,m.balakumaran@ishantechnologies.com,,All,Bengaluru,HQ,Corporate,Operations,Management,Admin,Admin,Admin,Available,1,,Ishan@123
 09494,Tamim Akbar Bhai Nagdiwala,,nagdiwala.tamim@ishantechnologies.com,,All,Bengaluru,HQ,Corporate,Operations,Management,General Manager,General Manager,GM,Available,1,,Ishan@123
 07557,Jangam Adinarayana,,jangam.adinarayana@ishantechnologies.com,,AP/Telangana,Guntur,Guntur,Guntur POP,SDC1,I and FR,Sr. Associate,Sr. Associate,Field Engineer,Available,1,,Ishan@123
