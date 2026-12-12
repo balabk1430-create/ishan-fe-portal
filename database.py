@@ -1,6 +1,7 @@
-import os
+﻿import os
 import sqlite3
 import hashlib
+import threading
 import streamlit as st
 from turso_bridge import pull_turso_once, push_local_to_turso
 
@@ -9,17 +10,20 @@ DB_PATH = "ishan_workflow.db"
 def hash_password(pw: str) -> str:
     return hashlib.sha256(pw.strip().encode("utf-8")).hexdigest()
 
+def _async_turso_push():
+    try:
+        push_local_to_turso(DB_PATH)
+    except Exception:
+        pass
+
 class TursoSyncedConnection:
-    """Wraps sqlite3.Connection so every commit() persists immediately to Turso Cloud."""
+    """Wraps sqlite3.Connection so every commit() syncs to Turso asynchronously without UI lag."""
     def __init__(self, conn: sqlite3.Connection):
         self._conn = conn
 
     def commit(self):
         self._conn.commit()
-        try:
-            push_local_to_turso(DB_PATH)
-        except Exception:
-            pass
+        threading.Thread(target=_async_turso_push, daemon=True).start()
 
     def __getattr__(self, name):
         return getattr(self._conn, name)
@@ -34,6 +38,7 @@ def _ensure_column(cur, table: str, col: str, col_def: str):
     if col not in existing:
         cur.execute(f"ALTER TABLE {table} ADD COLUMN {col} {col_def}")
 
+@st.cache_resource(show_spinner=False)
 def init_database():
     pull_turso_once(DB_PATH)
 
@@ -208,3 +213,4 @@ def init_database():
 
     conn.commit()
     conn.close()
+    return True
