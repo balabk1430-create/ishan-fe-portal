@@ -992,3 +992,7 @@ elif screen == "Profile Photo & Password":
 from admin_sync import render_admin_wipe_feed_ui
 if st.session_state.get("UserRole") == "Admin" or st.session_state.get("user_role") == "Admin" or st.session_state.get("role") == "Admin":
     render_admin_wipe_feed_ui()
+
+# --- LIVE PASSWORD UPDATE & PLAINPASSWORD SYNC ---
+from password_sync import render_password_change_ui
+render_password_change_ui()
