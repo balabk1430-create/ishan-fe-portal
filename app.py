@@ -987,3 +987,8 @@ elif screen == "Profile Photo & Password":
                     st.success("Password updated!")
 
 
+
+# --- ADMIN WIPE & RE-FEED MODULE ---
+from admin_sync import render_admin_wipe_feed_ui
+if st.session_state.get("UserRole") == "Admin" or st.session_state.get("user_role") == "Admin" or st.session_state.get("role") == "Admin":
+    render_admin_wipe_feed_ui()

@@ -1,0 +1,75 @@
+﻿EmployeeID,EngineerName,MobileNumber,EmailID,ProfilePic,Zone,City,Branch,Office,Department,SubDepartment,Designation,TechRole,UserRole,Status,Active,PhotoBase64,PlainPassword
+11006,Balakumaran M,,m.balakumaran@ishantechnologies.com,,All,Bengaluru,HQ,Corporate,Operations,Management,Admin,Admin,Admin,Available,1,,Ishan@123
+09494,Tamim Akbar Bhai Nagdiwala,,nagdiwala.tamim@ishantechnologies.com,,All,Bengaluru,HQ,Corporate,Operations,Management,General Manager,General Manager,GM,Available,1,,Ishan@123
+07557,Jangam Adinarayana,,jangam.adinarayana@ishantechnologies.com,,AP/Telangana,Guntur,Guntur,Guntur POP,SDC1,I and FR,Sr. Associate,Sr. Associate,Field Engineer,Available,1,,Ishan@123
+08600,Pinninti Mahesh,,pinninti.mahesh@ishantechnologies.com,,AP/Telangana,Vizag,Vizag,Vizag POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+10138,Manavathi Sairam,,manavathi.sairam@ishantechnologies.com,,AP/Telangana,Nellore,Nellore,Nellore POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+10185,Desh Mahesh,,d.mahesh@ishantechnologies.com,,AP/Telangana,Tirupati,Tirupati,Tirupati POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+10305,Doddi Surya Prakash,,doddi.surya@ishantechnologies.com,,AP/Telangana,Rajamahendravaram,Rajamahendravaram,Rajamahendravaram POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+10829,Pinninti Venkata Ramana,,pinninti.venkata@ishantechnologies.com,,AP/Telangana,Vizag,Vizag,Vizag POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+11100,Manavathi Venkataraju,,manavathi.venkataraju@ishantechnologies.com,,AP/Telangana,Tirupati,Tirupati,Tirupati POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+10656,Nalla Satya Sekhar,,nalla.satya@ishantechnologies.com,,AP/Telangana,Bengaluru,Bengaluru,AP/TG Office,SDC1,I and FR,Manager,Manager,Manager,Available,1,,Ishan@123
+05907,Kanchaveer Malatesh,,kanchaveer.malatesh@ishantechnologies.com,,Karnataka,Hubli,Hubli,Hubli POP,SDC1,I and FR,Sr. Specialist,Sr. Specialist,Field Engineer,Available,1,,Ishan@123
+06908,Rudragouda B,,gouda.rudra@ishantechnologies.com,,Karnataka,Bengaluru,Bengaluru,KA Office,SDC1,I and FR,Sr Specialist,Sr Specialist,TL,Available,1,,Ishan@123
+07509,Rajesh,,s.rajesh@ishantechnologies.com,,Karnataka,Manglore,Manglore,Manglore POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+07769,Mahesha M N,,n.mahesha@ishantechnologies.com,,Karnataka,Mysuru,Mysuru,Mysuru POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+07832,Vedprakash Kumar,,kumar.vedprakash@ishantechnologies.com,,Karnataka,Bengaluru,Bengaluru,Bengaluru POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+07955,Saravanan Perumal,,p.saravanan@ishantechnologies.com,,Karnataka,Bengaluru,Bengaluru,KA Office,SDC1,I and FR,Manager,Manager,Manager,Available,1,,Ishan@123
+08207,Y G Nithin,,gopal.nithin@ishantechnologies.com,,Karnataka,Bengaluru,Bengaluru,Bengaluru POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+08210,Divananda V,,v.divananda@ishantechnologies.com,,Karnataka,Bengaluru,Bengaluru,Bengaluru POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+08494,Somashekhar Hiremath,,h.somashekhar@ishantechnologies.com,,Karnataka,Bengaluru,Bengaluru,Bengaluru POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+08733,Sanjeev Madar,,madar.sanjeev@ishantechnologies.com,,Karnataka,Hubli,Hubli,Hubli POP,SDC1,I and FR,Sr. Associate,Sr. Associate,Field Engineer,Available,1,,Ishan@123
+08964,K Mahesh,,kammar.mahesh@ishantechnologies.com,,Karnataka,Haveri,Haveri,Haveri POP,SDC1,I and FR,Sr. Associate,Sr. Associate,Field Engineer,Available,1,,Ishan@123
+10293,Md Khalid Kamal,,kamal.khalid@ishantechnologies.com,,Karnataka,Bengaluru,Bengaluru,Bengaluru POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+10328,Sandesh Pandu Patil,,patil.sandesh@ishantechnologies.com,,Karnataka,Belgaum,Belgaum,Belgaum POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+10330,Prashanth,,k.prashanth@ishantechnologies.com,,Karnataka,Bengaluru,Bengaluru,KA Office,SDC1,I and FR,Coordinator,Coordinator,TL,Available,1,,Ishan@123
+10404,MD Umar,,md.umar@ishantechnologies.com,,Karnataka,Kalaburagi,Kalaburagi,Kalaburagi POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+10696,MD Imran Alam,,alam.imran@ishantechnologies.com,,Karnataka,Bengaluru,Bengaluru,Bengaluru POP,SDC1,I and FR,Sr. Specialist,Sr. Specialist,Field Engineer,Available,1,,Ishan@123
+10877,Sathish Rao,,rao.sathish@ishangroup.com,,Karnataka,Bengaluru,Bengaluru,Bengaluru POP,SDC1,I and FR,Associate,Associate,Field Engineer,Available,1,,Ishan@123
+10890,N Nikhil,,n.nikhil@ishangroup.com,,Karnataka,Bengaluru,Bengaluru,Bengaluru POP,SDC1,I and FR,Associate,Associate,Field Engineer,Available,1,,Ishan@123
+10906,Mithilesh Safi,,safi.mithelesh@ishantechnologies.com,,Karnataka,Bengaluru,Bengaluru,Bengaluru POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+10937,Hayathullah,,s.hayathullah@ishangroup.com,,Karnataka,Bengaluru,Bengaluru,KA Office,SDC1,I and FR,Asst. Manager,Asst. Manager,TL,Available,1,,Ishan@123
+11025,R Mariappan,,r.mariappan@ishantechnologies.com,,Karnataka,Bengaluru,Bengaluru,Bengaluru POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+11171,Sai Prasad,,prasad.sai@ishangroup.com,,Karnataka,Bengaluru,Bengaluru,Bengaluru POP,SDC1,I and FR,Associate,Associate,Field Engineer,Available,1,,Ishan@123
+10336,Riyas R,,r.riyas@ishantechnologies.com,,TN/Kerala,Trivandrum,Trivandrum,Trivandrum POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+04945,Sarathkumar Natarajan,,n.sarath@ishantechnologies.com,,TN/Kerala,Coimbatore,Coimbatore,TN/KL Office,SDC1,I and FR,Asst. Manager,Asst. Manager,Manager,Available,1,,Ishan@123
+05908,Deepak Rajasekar,,rajasekar.deepak@ishantechnologies.com,,TN/Kerala,Chennai,Chennai,Chennai POP,SDC1,I and FR,Sr. Coordinator,Sr. Coordinator,Field Engineer,Available,1,,Ishan@123
+07649,Parthiban C,,c.parthi@ishantechnologies.com,,TN/Kerala,Chennai,Chennai,Chennai POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+07684,Anbarasan,,m.anbarasan@ishantechnologies.com,,TN/Kerala,Salem,Salem,Salem POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+07863,Manikandan K,,k.manikandan@ishantechnologies.com,,TN/Kerala,Chennai,Chennai,TN/KL Office,SDC1,I and FR,Manager,Manager,Manager,Available,1,,Ishan@123
+08024,Duraimurugan R,,r.duraimurugan@ishantechnologies.com,,TN/Kerala,Chennai,Chennai,Chennai POP,SDC1,I and FR,Sr Specialist,Sr Specialist,Field Engineer,Available,1,,Ishan@123
+08031,Anbuselvan Dhayalan,,marimuthu.anbuselvan@ishantechnologies.com,,TN/Kerala,Chennai,Chennai,Chennai POP,SDC1,I and FR,Team Leader,Team Leader,Field Engineer,Available,1,,Ishan@123
+08965,Manikandan,,k.manikandan1@ishangroup.com,,TN/Kerala,Coimbatore,Coimbatore,Coimbatore POP,SDC1,I and FR,Associate,Associate,Field Engineer,Available,1,,Ishan@123
+09153,T Suresh,,talanti.suresh@ishangroup.com,,TN/Kerala,Chennai,Chennai,Chennai POP,SDC1,I and FR,Associate,Associate,Field Engineer,Available,1,,Ishan@123
+09328,Vignesh Marimuthu,,m.vignesh@ishantechnologies.com,,TN/Kerala,Chennai,Chennai,Chennai POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+10053,Nagarjun Prabu,,prabu.nagarjun@ishantechnologies.com,,TN/Kerala,Chennai,Chennai,Chennai POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+10364,V Gopinath,,v.gopinath@ishantechnologies.com,,TN/Kerala,Chennai,Chennai,Chennai POP,SDC1,I and FR,Sr. Specialist,Sr. Specialist,Field Engineer,Available,1,,Ishan@123
+10443,Hariharan P,,p.hariharan@ishantechnologies.com,,TN/Kerala,Chennai,Chennai,Chennai POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+10594,Boopathiraja Rangasamy,,r.boopathiraja@ishangroup.com,,TN/Kerala,Coimbatore,Coimbatore,Coimbatore POP,SDC1,I and FR,Associate,Associate,Field Engineer,Available,1,,Ishan@123
+10598,Sriram Madhu,,m.sriram@ishantechnologies.com,,TN/Kerala,Coimbatore,Coimbatore,Coimbatore POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+10661,Rajasekar,,d.rajasekar@ishangroup.com,,TN/Kerala,Chennai,Chennai,Chennai POP,SDC1,I and FR,Associate,Associate,Field Engineer,Available,1,,Ishan@123
+10825,Hari Hara Sudhan S,,s.hari@ishantechnologies.com,,TN/Kerala,Chennai,Chennai,Chennai POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+10961,Sivashankar Myilsamy,,m.sivashankar@ishantechnologies.com,,TN/Kerala,Coimbatore,Coimbatore,Coimbatore POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+11094,M Saravana Kumar,,kumar.saravana@ishantechnologies.com,,TN/Kerala,Chennai,Chennai,Chennai POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+05947,Kurma Kiran,,Kurma.kiran@ishantechnologies.com,,AP/Telangana,Hyderabad,Hyderabad,Hyderabad POP,SDC1,I and FR,Sr. Specialist,Sr. Specialist,Field Engineer,Available,1,,Ishan@123
+07127,Lakkakula Srinivas,,lakkakula.srinivas@ishantechnologies.com,,AP/Telangana,Hyderabad,Hyderabad,Hyderabad POP,SDC1,I and FR,Coordinator,Coordinator,Field Engineer,Available,1,,Ishan@123
+07165,Kurma Murali,,kurma.murali@ishangroup.com,,AP/Telangana,Hyderabad,Hyderabad,Hyderabad POP,SDC1,I and FR,Associate,Associate,Field Engineer,Available,1,,Ishan@123
+07619,Agvani Shekar,,agvani.shekhar@ishantechnologies.com,,AP/Telangana,Hyderabad,Hyderabad,Hyderabad POP,SDC1,I and FR,Coordinator,Coordinator,Field Engineer,Available,1,,Ishan@123
+07785,P Ruthikesh,,pittela.ruthikesh@ishangroup.com,,AP/Telangana,Hyderabad,Hyderabad,Hyderabad POP,SDC1,I and FR,Associate,Associate,Field Engineer,Available,1,,Ishan@123
+07902,Edla Raju,,edla.raju@ishantechnologies.com,,AP/Telangana,Hyderabad,Hyderabad,AP/TG Office,SDC1,I and FR,Manager,Manager,Manager,Available,1,,Ishan@123
+08004,Shaik Yakub,,shaik.yakub@ishangroup.com,,AP/Telangana,Hyderabad,Hyderabad,Hyderabad POP,SDC1,I and FR,Associate,Associate,Field Engineer,Available,1,,Ishan@123
+08933,S Mukesh,,sila.mukesh@ishangroup.com,,AP/Telangana,Hyderabad,Hyderabad,Hyderabad POP,SDC1,I and FR,Associate,Associate,Field Engineer,Available,1,,Ishan@123
+10043,Kothapalli Dayakar,,kothapalli.dayakar@ishantechnologies.com,,AP/Telangana,Hyderabad,Hyderabad,Hyderabad POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+10096,Kashipaka Pandu,,kashipaka.pandu@ishantechnologies.com,,AP/Telangana,Hyderabad,Hyderabad,Hyderabad POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+10288,Bhaskar Bandari,,bandari.bhaskar@ishangroup.com,,AP/Telangana,Hyderabad,Hyderabad,Hyderabad POP,SDC1,I and FR,Associate,Associate,Field Engineer,Available,1,,Ishan@123
+10289,Kasarla Sunil Kumar Reddy,,kasarla.sunil@ishangroup.com,,AP/Telangana,Hyderabad,Hyderabad,Hyderabad POP,SDC1,I and FR,Associate,Associate,Field Engineer,Available,1,,Ishan@123
+10337,Manda Pradeep Kumar,,manda.pradeep@ishantechnologies.com,,AP/Telangana,Hyderabad,Hyderabad,Hyderabad POP,SDC1,I and FR,Coordinator,Coordinator,Field Engineer,Available,1,,Ishan@123
+10374,Jamgampally Vamshi Krishna,,jamgampally.vamsi@ishangroup.com,,AP/Telangana,Hyderabad,Hyderabad,Hyderabad POP,SDC1,I and FR,Associate,Associate,Field Engineer,Available,1,,Ishan@123
+10376,Pindla Upender,,pindla.upender@ishangroup.com,,AP/Telangana,Hyderabad,Hyderabad,Hyderabad POP,SDC1,I and FR,Associate,Associate,Field Engineer,Available,1,,Ishan@123
+10865,Mogulla Prashanth,,mogulla.prashanth@ishantechnologies.com,,AP/Telangana,Hyderabad,Hyderabad,Hyderabad POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+11069,Jadhav Raju,,jadhav.raju@ishantechnologies.com,,AP/Telangana,Hyderabad,Hyderabad,Hyderabad POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+11141,Tummena Pelli Akash,,tummenapelli.akash@ishangroup.com,,AP/Telangana,Hyderabad,Hyderabad,Hyderabad POP,SDC1,I and FR,Associate,Associate,Field Engineer,Available,1,,Ishan@123
+11150,Adigoppula Raju,,adigoppula.raju@ishantechnologies.com,,AP/Telangana,Karimnagar,Karimnagar,Karimnagar POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+11192,Mahesh.Mekala,,mekala.harish@ishantechnologies.com,,AP/Telangana,Kurnool,Kurnool,Kurnool POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+11207,Ramesh Reddy,,nelli.ramesh@ishantechnologies.com,,AP/Telangana,Ananthapur,Ananthapur,Ananthapur POP,SDC1,I and FR,Specialist,Specialist,Field Engineer,Available,1,,Ishan@123
+11187,Utkar Shiva,,utkar.shiva@ishangroup.com,,AP/Telangana,Hyderabad,Hyderabad,Hyderabad POP,SDC1,I and FR,Associate,Associate,Field Engineer,Available,1,,Ishan@123
