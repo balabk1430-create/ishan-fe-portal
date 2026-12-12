@@ -349,10 +349,6 @@ else:
 if "nav_screen" not in st.session_state or st.session_state.nav_screen not in menu:
     st.session_state.nav_screen = menu[0]
 
-_top_pick = st.radio("Navigation", menu, index=menu.index(st.session_state.nav_screen), horizontal=True, label_visibility="collapsed", key="quick_top_nav")
-if _top_pick != st.session_state.nav_screen:
-    st.session_state.nav_screen = _top_pick
-    st.rerun()
 
 for item in menu:
     btn_type = "primary" if st.session_state.nav_screen == item else "secondary"
