@@ -19,11 +19,11 @@ from streamlit_js_eval import get_geolocation
 
 from database import get_connection, hash_password, init_database
 
-st.set_page_config(page_title="Ishan Technologies | FE Productivity & Tracking", layout="wide")
+st.set_page_config(page_title="Ishan Technologies | FE Productivity & Tracking", layout="wide", initial_sidebar_state="expanded")
 
 st.markdown("""
     <style>
-    [data-testid="stToolbar"] {display: none !important;}
+    [data-testid="stToolbar"] {visibility: hidden !important;} [data-testid="collapsedControl"] {display: flex !important; visibility: visible !important;}
     header {background: transparent !important;}
     [data-testid="stHeaderActionElements"] {display: none !important;}
 .stApp, .stApp p, .stApp h1, .stApp h2, .stApp h3, .stApp label, .stApp span, [data-testid="stMarkdownContainer"] {
@@ -988,7 +988,3 @@ elif screen == "Profile Photo & Password":
 
 
 
-# --- HIDE STREAMLIT TOOLBAR FOR NON-ADMINS ---
-import streamlit as _st_tb
-if _st_tb.session_state.get("UserRole") != "Admin":
-    _st_tb.markdown("<style>#MainMenu, header, footer, [data-testid='stToolbar'], [data-testid='stDecoration'] {display: none !important;}</style>", unsafe_allow_html=True)
