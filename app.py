@@ -23,7 +23,7 @@ st.set_page_config(page_title="Ishan Technologies | FE Productivity & Tracking",
 
 st.markdown("""
     <style>
-    [data-testid="stToolbar"] {visibility: hidden !important;} [data-testid="collapsedControl"] {display: flex !important; visibility: visible !important;}
+    [data-testid="stToolbarActions"], [data-testid="stMainMenu"], [data-testid="stStatusWidget"] {display: none !important;} [data-testid="stExpandSidebarButton"], [data-testid="collapsedControl"], [data-testid="stSidebarCollapsedControl"] {display: flex !important; visibility: visible !important; opacity: 1 !important; z-index: 999999 !important;}
     header {background: transparent !important;}
     [data-testid="stHeaderActionElements"] {display: none !important;}
 .stApp, .stApp p, .stApp h1, .stApp h2, .stApp h3, .stApp label, .stApp span, [data-testid="stMarkdownContainer"] {
@@ -348,6 +348,11 @@ else:
 
 if "nav_screen" not in st.session_state or st.session_state.nav_screen not in menu:
     st.session_state.nav_screen = menu[0]
+
+_top_pick = st.radio("Navigation", menu, index=menu.index(st.session_state.nav_screen), horizontal=True, label_visibility="collapsed", key="quick_top_nav")
+if _top_pick != st.session_state.nav_screen:
+    st.session_state.nav_screen = _top_pick
+    st.rerun()
 
 for item in menu:
     btn_type = "primary" if st.session_state.nav_screen == item else "secondary"
