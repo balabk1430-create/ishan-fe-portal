@@ -1,98 +1,116 @@
-﻿import sqlite3
+﻿import os
+import sqlite3
 import hashlib
-import glob
 import pandas as pd
 import streamlit as st
+
+DEFAULT_PASSWORD = "Ishan@2026"
 
 def hash_pwd(password: str) -> str:
     return hashlib.sha256(password.encode("utf-8")).hexdigest()
 
-def update_employee_password(emp_id: str, new_password: str) -> bool:
-    emp_id = str(emp_id).strip()
+def sync_all_passwords(target_email_or_id=None, new_password=DEFAULT_PASSWORD):
     new_password = str(new_password).strip()
-    if not emp_id or not new_password:
-        return False
-
     pwd_hash = hash_pwd(new_password)
-    updated = False
+    target = str(target_email_or_id).strip().lower() if target_email_or_id else None
+    updated_any = False
 
-    # 1. Update SQLite database
-    for db in glob.glob("*.db"):
-        conn = sqlite3.connect(db)
-        cur = conn.cursor()
-        tables = [r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table';").fetchall()]
-        for t in tables:
-            cols = [c[1] for c in cur.execute(f"PRAGMA table_info([{t}]);").fetchall()]
-            id_col = next((c for c in ["EmployeeID", "emp_code", "employee_code", "username"] if c in cols), None)
-            if not id_col:
-                continue
+    for root, _, files in os.walk("."):
+        if ".git" in root:
+            continue
+        for f in files:
+            path = os.path.join(root, f)
+            if f.endswith(".db"):
+                conn = sqlite3.connect(path)
+                cur = conn.cursor()
+                tables = [r[0] for r in cur.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';").fetchall()]
+                for t in tables:
+                    cols = [c[1] for c in cur.execute(f"PRAGMA table_info([{t}]);").fetchall()]
+                    pwd_cols = [c for c in ["PlainPassword", "PasswordHash", "password_hash", "Password", "password"] if c in cols]
+                    if not pwd_cols:
+                        continue
 
-            if "PlainPassword" in cols:
-                cur.execute(f"UPDATE [{t}] SET PlainPassword = ? WHERE TRIM([{id_col}]) = ?;", (new_password, emp_id))
-                if cur.rowcount > 0:
-                    updated = True
-            if "PasswordHash" in cols:
-                cur.execute(f"UPDATE [{t}] SET PasswordHash = ? WHERE TRIM([{id_col}]) = ?;", (pwd_hash, emp_id))
-                if cur.rowcount > 0:
-                    updated = True
-            if "password_hash" in cols:
-                cur.execute(f"UPDATE [{t}] SET password_hash = ? WHERE TRIM([{id_col}]) = ?;", (pwd_hash, emp_id))
-                if cur.rowcount > 0:
-                    updated = True
-        conn.commit()
-        conn.close()
+                    if target is None:
+                        for c in pwd_cols:
+                            val = new_password if c == "PlainPassword" else pwd_hash
+                            cur.execute(f"UPDATE [{t}] SET [{c}] = ?;", (val,))
+                        if "Active" in cols:
+                            cur.execute(f"UPDATE [{t}] SET Active = 1;")
+                        updated_any = True
+                    else:
+                        id_cols = [c for c in ["EmployeeID", "EmailID", "email", "emp_code", "username"] if c in cols]
+                        for id_c in id_cols:
+                            for c in pwd_cols:
+                                val = new_password if c == "PlainPassword" else pwd_hash
+                                cur.execute(f"UPDATE [{t}] SET [{c}] = ? WHERE LOWER(TRIM([{id_c}])) = ?;", (val, target))
+                                if cur.rowcount > 0:
+                                    updated_any = True
+                conn.commit()
+                conn.close()
 
-    # 2. Update any CSV files so table views and backups stay in sync
-    for f in glob.glob("*.csv"):
-        try:
-            df = pd.read_csv(f, dtype=str).fillna("")
-            id_col = next((c for c in ["EmployeeID", "Employee Code", "emp_code"] if c in df.columns), None)
-            if id_col and "PlainPassword" in df.columns:
-                mask = df[id_col].str.strip() == emp_id
-                if mask.any():
-                    df.loc[mask, "PlainPassword"] = new_password
-                    df.to_csv(f, index=False)
-                    updated = True
-        except Exception:
-            pass
+            elif f.endswith(".csv"):
+                try:
+                    df = pd.read_csv(path, dtype=str).fillna("")
+                    if "PlainPassword" in df.columns:
+                        if target is None:
+                            df["PlainPassword"] = new_password
+                            if "Active" in df.columns:
+                                df["Active"] = "1"
+                            df.to_csv(path, index=False)
+                            updated_any = True
+                        else:
+                            for id_c in ["EmployeeID", "EmailID", "email", "Employee Code"]:
+                                if id_c in df.columns:
+                                    mask = df[id_c].str.strip().str.lower() == target
+                                    if mask.any():
+                                        df.loc[mask, "PlainPassword"] = new_password
+                                        df.to_csv(path, index=False)
+                                        updated_any = True
+                except Exception:
+                    pass
+    return updated_any
 
-    return updated
-
-def render_password_change_ui():
-    # Identify currently logged-in user
-    current_id = (
-        st.session_state.get("EmployeeID")
-        or st.session_state.get("emp_id")
-        or st.session_state.get("user_id")
-        or st.session_state.get("username")
-    )
-    current_role = (
+def filter_table_for_role(df: pd.DataFrame) -> pd.DataFrame:
+    """Only Admin can see PlainPassword; hide it from GM, Manager, TL, and Field Engineer."""
+    role = (
         st.session_state.get("UserRole")
         or st.session_state.get("user_role")
         or st.session_state.get("role")
         or ""
     )
+    if str(role).strip() != "Admin" and isinstance(df, pd.DataFrame) and "PlainPassword" in df.columns:
+        return df.drop(columns=["PlainPassword"])
+    return df
 
-    if not current_id:
+def render_password_change_ui():
+    user_email = st.session_state.get("EmailID") or st.session_state.get("email") or ""
+    user_id = st.session_state.get("EmployeeID") or st.session_state.get("emp_id") or ""
+    role = st.session_state.get("UserRole") or st.session_state.get("user_role") or st.session_state.get("role") or ""
+
+    identifier = str(user_email or user_id).strip()
+    if not identifier:
         return
 
-    with st.sidebar.expander("🔑 Change Login Password", expanded=False):
-        target_id = str(current_id).strip()
-        if current_role == "Admin":
-            target_id = st.text_input("Employee ID to Update", value=target_id, key="pwd_target_id")
+    with st.sidebar.expander("🔑 Change Password", expanded=False):
+        target_user = identifier
+        if str(role).strip() == "Admin":
+            target_user = st.text_input("Employee ID or Work Email", value=identifier, key="adm_pwd_target")
 
-        new_pwd = st.text_input("New Password", type="password", key="new_pwd_input")
-        confirm_pwd = st.text_input("Confirm New Password", type="password", key="confirm_pwd_input")
+        new_pwd = st.text_input("New Password", type="password", key="sync_new_pwd")
+        confirm_pwd = st.text_input("Confirm Password", type="password", key="sync_conf_pwd")
 
-        if st.button("Update Password", key="btn_save_new_pwd"):
+        if st.button("Save New Password", key="btn_sync_pwd"):
             if not new_pwd:
-                st.error("Please enter a new password.")
+                st.error("Enter a new password.")
             elif new_pwd != confirm_pwd:
                 st.error("Passwords do not match.")
             else:
-                ok = update_employee_password(target_id, new_pwd)
-                if ok:
-                    st.success(f"Password updated for {target_id}! PlainPassword table synced.")
+                if sync_all_passwords(target_user, new_pwd):
+                    st.success("Live password & PlainPassword updated together!")
                     st.rerun()
                 else:
-                    st.error(f"Employee ID '{target_id}' not found.")
+                    st.error("Account not found.")
+
+if __name__ == "__main__":
+    sync_all_passwords(None, DEFAULT_PASSWORD)
+    print("MERGED & SYNCED: Live password and PlainPassword set to Ishan@2026 for all accounts!")

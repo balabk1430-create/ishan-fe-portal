@@ -1,3 +1,13 @@
+﻿import pandas as _pd
+import streamlit as _st
+from password_sync import render_password_change_ui, filter_table_for_role
+
+_orig_dataframe = _st.dataframe
+def _role_aware_dataframe(data=None, *args, **kwargs):
+    if isinstance(data, _pd.DataFrame):
+        data = filter_table_for_role(data)
+    return _orig_dataframe(data, *args, **kwargs)
+_st.dataframe = _role_aware_dataframe
 from mobile_alerts import send_fe_mobile_alert, check_1hr_task_reminders
 import base64
 import io
@@ -242,9 +252,9 @@ if not _can_use_desktop:
     if (_ua_str and not _is_mobile_device) or (_standalone_val != "YES"):
         if os.path.exists("ishan_logo.svg"):
             st.image("ishan_logo.svg", width=280)
-        st.error("🚫 **Mobile Browser Login Blocked — Open From Installed App Icon Only**")
+        st.error("ðŸš« **Mobile Browser Login Blocked â€” Open From Installed App Icon Only**")
         st.warning(f"Hello **{user['EngineerName']}** (`{role}`), logging in from a regular mobile browser (Chrome / Safari / WhatsApp) or PC is blocked for Field Engineers. Please open this link in Chrome (Android) or Safari (iPhone), tap menu -> Install App / Add to Home Screen, then open the Ishan FE icon from your Home Screen.")
-        if st.button("🚪 Logout", type="primary"):
+        if st.button("ðŸšª Logout", type="primary"):
             st.session_state.user_email = ""
             st.rerun()
         st.stop()
@@ -272,11 +282,11 @@ if is_fe:
     elif _av_check:
         if os.path.exists("ishan_logo.svg"):
             st.image("ishan_logo.svg", width=300)
-        st.error("📍 **Location Turned OFF During Active Visit!**")
+        st.error("ðŸ“ **Location Turned OFF During Active Visit!**")
         st.warning(
             "You have an active visit in progress, and your phone GPS was turned OFF or blocked. Please turn ON Location / GPS and allow browser access to continue your visit."
         )
-        if st.button("🔄 Retry Location Check", type="primary"):
+        if st.button("ðŸ”„ Retry Location Check", type="primary"):
             st.rerun()
         st.stop()
 
@@ -322,7 +332,7 @@ if is_fe:
     pending_fe = scoped_tasks[scoped_tasks["TaskStatus"].isin(["Assigned", "In Progress", "Pending", "Pending (Rescheduled)"])] if not scoped_tasks.empty else pd.DataFrame()
     if not pending_fe.empty:
         urg_cnt = len(pending_fe[pending_fe["Priority"] == "Urgent"])
-        st.sidebar.warning(f"🔔 **{len(pending_fe)}** Active / Pending Task(s)" + (f" (**{urg_cnt} URGENT**)" if urg_cnt else ""))
+        st.sidebar.warning(f"ðŸ”” **{len(pending_fe)}** Active / Pending Task(s)" + (f" (**{urg_cnt} URGENT**)" if urg_cnt else ""))
 else:
     if not scoped_tasks.empty:
         pend_c = len(scoped_tasks[scoped_tasks["TaskStatus"].isin(["Assigned", "Pending", "Pending (Rescheduled)"])])
@@ -330,11 +340,11 @@ else:
         comp_c = len(scoped_tasks[scoped_tasks["TaskStatus"] == "Completed"])
         canc_c = len(scoped_tasks[scoped_tasks["TaskStatus"] == "Task Canceled"])
         st.sidebar.info(
-            f"🔔 **Task Alerts ({'All Zones' if is_admin_or_gm else user_zone})**\n\n"
-            f"• Pending/Rescheduled: **{pend_c}**\n"
-            f"• Attended/Active: **{att_c}**\n"
-            f"• Completed: **{comp_c}**\n"
-            f"• Canceled: **{canc_c}**"
+            f"ðŸ”” **Task Alerts ({'All Zones' if is_admin_or_gm else user_zone})**\n\n"
+            f"â€¢ Pending/Rescheduled: **{pend_c}**\n"
+            f"â€¢ Attended/Active: **{att_c}**\n"
+            f"â€¢ Completed: **{comp_c}**\n"
+            f"â€¢ Canceled: **{canc_c}**"
         )
 
 st.sidebar.divider()
@@ -356,13 +366,13 @@ for item in menu:
         st.rerun()
 
 st.sidebar.divider()
-if st.sidebar.button("🚪 Logout", width="stretch"):
+if st.sidebar.button("ðŸšª Logout", width="stretch"):
     st.session_state.user_email = ""
     st.session_state.nav_screen = None
     st.rerun()
 
 if _is_mobile_device:
-    _picked_mobile_nav = st.selectbox("📱 Menu", menu, index=menu.index(st.session_state.nav_screen), key="mobile_top_nav")
+    _picked_mobile_nav = st.selectbox("ðŸ“± Menu", menu, index=menu.index(st.session_state.nav_screen), key="mobile_top_nav")
     if _picked_mobile_nav != st.session_state.nav_screen:
         st.session_state.nav_screen = _picked_mobile_nav
         st.rerun()
@@ -370,8 +380,8 @@ if _is_mobile_device:
 screen = st.session_state.nav_screen
 
 if screen == "Dashboard":
-    st.title(f"Dashboard — {'All 3 Zones' if is_admin_or_gm else user_zone + ' Zone'}")
-    day_label = f"{today_str} (Sunday — Week Off / Extra Work Day)" if is_sunday else today_str
+    st.title(f"Dashboard â€” {'All 3 Zones' if is_admin_or_gm else user_zone + ' Zone'}")
+    day_label = f"{today_str} (Sunday â€” Week Off / Extra Work Day)" if is_sunday else today_str
     st.caption(f"Date: **{day_label}** | Logged in as **{user['EngineerName']}** ({role})")
 
     fes = scope_df(pd.read_sql("SELECT * FROM EngineerMasters WHERE UserRole = 'Field Engineer' AND Active = 1", conn))
@@ -416,7 +426,7 @@ if screen == "Dashboard":
         st.info("No activities logged yet.")
 
 elif screen == "Punch In / Visit & Punch Out":
-    st.title(f"Field Engineer Portal — {user['EngineerName']}")
+    st.title(f"Field Engineer Portal â€” {user['EngineerName']}")
     active_visit = conn.execute("SELECT * FROM ActiveVisits WHERE EmployeeID = ?", (emp_id,)).fetchone()
     gps_badge = f"`{fe_lat:.5f}, {fe_lon:.5f}` (Active Visit Tracking ON)" if (active_visit and has_valid_gps and fe_lat is not None and fe_lon is not None) else ("Ready (Starts on Punch In)" if has_valid_gps else "OFF (Turn ON GPS to Start Visit)")
     st.caption(f"Zone: **{user_zone}** | City: **{user['City']}** | Date: **{today_str}** | GPS: {gps_badge}" + (" | **Sunday (Extra Work = Present)**" if is_sunday else ""))
@@ -439,13 +449,13 @@ elif screen == "Punch In / Visit & Punch Out":
     has_assigned_tasks = not my_tasks.empty
     unlogged_tasks = my_tasks[my_tasks["TaskStatus"].isin(["Assigned", "In Progress"])] if has_assigned_tasks else pd.DataFrame()
 
-    if today_att and today_att["PunchInTime"] and today_att["PunchInTime"] != "—":
+    if today_att and today_att["PunchInTime"] and today_att["PunchInTime"] != "â€”":
         if today_att["PunchOutTime"]:
             st.info(f"Shift Completed Today | Punch In: **{today_att['PunchInTime']}** | Punch Out: **{today_att['PunchOutTime']}** | Working Hours: **{today_att['WorkingHours']}** (GPS Stopped)")
         else:
             col_s1, col_s2 = st.columns([3, 1])
             col_s1.success(f"Shift Active | First Punch In: **{today_att['PunchInTime']}** | Status: **{today_att['AttendanceStatus'] or present_in_label}** | GPS: **ON**")
-            if col_s2.button("🔴 Punch Out (End Shift & Stop GPS)", type="primary", width="stretch"):
+            if col_s2.button("ðŸ”´ Punch Out (End Shift & Stop GPS)", type="primary", width="stretch"):
                 if active_visit:
                     st.error("Complete, put Pending, Reschedule, or Cancel your current active visit before Punching Out.")
                 elif not unlogged_tasks.empty:
@@ -460,7 +470,7 @@ elif screen == "Punch In / Visit & Punch Out":
                     st.rerun()
 
     if has_assigned_tasks:
-        st.subheader("🔔 Your Assigned Tasks (Sorted by Priority: Urgent → High → Normal)")
+        st.subheader("ðŸ”” Your Assigned Tasks (Sorted by Priority: Urgent â†’ High â†’ Normal)")
         show_cols = [c for c in ["id", "Priority", "TaskStatus", "RescheduleDate", "CreatedDate", "AssignedByName", "ActivityType", "CustomerName", "TicketNumber", "ServiceID", "Address", "CustomerLatLong", "BTSEndLatLong", "StatusRemark"] if c in my_tasks.columns]
         st.dataframe(my_tasks[show_cols], width="stretch", hide_index=True)
 
@@ -471,24 +481,24 @@ elif screen == "Punch In / Visit & Punch Out":
             urgent_unstarted = my_tasks[(my_tasks["Priority"] == "Urgent") & (my_tasks["TaskStatus"].isin(["Assigned", "Pending", "Pending (Rescheduled)"]))]
             selectable_tasks = urgent_unstarted if not urgent_unstarted.empty else my_tasks
             if not urgent_unstarted.empty:
-                st.warning("🚨 **URGENT Task Assigned!** You must attend your **Urgent** priority task first before starting High or Normal tasks.")
+                st.warning("ðŸš¨ **URGENT Task Assigned!** You must attend your **Urgent** priority task first before starting High or Normal tasks.")
 
             task_choices = {}
             for _, t in selectable_tasks.iterrows():
-                task_choices[str(t["id"])] = f"[{t['Priority'].upper()}] Ticket: {t['TicketNumber']} | Service ID: {t['ServiceID'] or 'N/A'} — {t['CustomerName']} [{t['ActivityType']}] ({t['TaskStatus']})"
+                task_choices[str(t["id"])] = f"[{t['Priority'].upper()}] Ticket: {t['TicketNumber']} | Service ID: {t['ServiceID'] or 'N/A'} â€” {t['CustomerName']} [{t['ActivityType']}] ({t['TaskStatus']})"
             picked_tid = st.selectbox("Select Assigned Task to Submit Productivity or Cancel *", list(task_choices.keys()), format_func=lambda k: task_choices[k])
         else:
-            st.info("No tasks assigned to you right now — you can start a **PM Activity** visit below.")
+            st.info("No tasks assigned to you right now â€” you can start a **PM Activity** visit below.")
             picked_tid = "0"
 
         if not has_valid_gps:
-            st.error("📍 **Location is OFF!** Turn ON phone GPS and allow browser Location permission before starting a visit.")
-            if st.button("🔄 Refresh GPS Status"):
+            st.error("ðŸ“ **Location is OFF!** Turn ON phone GPS and allow browser Location permission before starting a visit.")
+            if st.button("ðŸ”„ Refresh GPS Status"):
                 st.rerun()
-        if st.button("🟢 Punch In & Start Activity", type="primary", disabled=(not has_valid_gps)):
+        if st.button("ðŸŸ¢ Punch In & Start Activity", type="primary", disabled=(not has_valid_gps)):
             tid = int(picked_tid)
             conn.execute("INSERT OR REPLACE INTO ActiveVisits (EmployeeID, EngineerName, Zone, City, TaskID, PunchInTime, Latitude, Longitude, Status, CustomerReachedTime, TravelDuration, TravelKm) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Traveling', '', '', 0.0)", (emp_id, user["EngineerName"], user_zone, user["City"], tid, now_time, fe_lat, fe_lon))
-            if not today_att or not today_att["PunchInTime"] or today_att["PunchInTime"] == "—":
+            if not today_att or not today_att["PunchInTime"] or today_att["PunchInTime"] == "â€”":
                 conn.execute("INSERT OR REPLACE INTO DailyAttendance VALUES (?, ?, ?, ?, ?, ?, NULL, NULL, ?, NULL, NULL)", (today_str, emp_id, user["EngineerName"], user_zone, user["City"], now_time, present_in_label))
             else:
                 conn.execute("UPDATE DailyAttendance SET PunchOutTime = NULL, AttendanceStatus = ? WHERE AttendanceDate = ? AND EmployeeID = ?", (present_in_label, today_str, emp_id))
@@ -516,12 +526,12 @@ elif screen == "Punch In / Visit & Punch Out":
 
         waiting_urgent = my_tasks[(my_tasks["Priority"] == "Urgent") & (my_tasks["id"] != (linked_task["id"] if is_assigned_mode else -1))] if has_assigned_tasks else pd.DataFrame()
         if not waiting_urgent.empty:
-            st.error("🚨 **NEW URGENT TASK ASSIGNED!** Complete, put **Pending** (with reason), or **Reschedule** (with reason & date) your current visit below so you can attend the **Urgent** task immediately!")
+            st.error("ðŸš¨ **NEW URGENT TASK ASSIGNED!** Complete, put **Pending** (with reason), or **Reschedule** (with reason & date) your current visit below so you can attend the **Urgent** task immediately!")
 
         if is_assigned_mode:
-            st.info(f"🔒 **Assigned Task #{linked_task['id']} [{linked_task['Priority']}] Loaded** (Ticket: **{linked_task['TicketNumber']}** | Service ID: **{linked_task['ServiceID']}**) — Only assigned task details are shown and locked.")
+            st.info(f"ðŸ”’ **Assigned Task #{linked_task['id']} [{linked_task['Priority']}] Loaded** (Ticket: **{linked_task['TicketNumber']}** | Service ID: **{linked_task['ServiceID']}**) â€” Only assigned task details are shown and locked.")
         else:
-            st.info("🛠️ **Unassigned Mode — PM Activity**: No task assigned, so Activity Type is locked to **PM Activity**. Enter site details below.")
+            st.info("ðŸ› ï¸ **Unassigned Mode â€” PM Activity**: No task assigned, so Activity Type is locked to **PM Activity**. Enter site details below.")
 
         _av_keys = list(active_visit.keys()) if hasattr(active_visit, "keys") else []
         _reached_time = (active_visit["CustomerReachedTime"] or "") if "CustomerReachedTime" in _av_keys else ""
@@ -529,10 +539,10 @@ elif screen == "Punch In / Visit & Punch Out":
         _travel_km = float(active_visit["TravelKm"] or 0.0) if "TravelKm" in _av_keys else 0.0
 
         if not _reached_time:
-            st.warning(f"🚗 **In Transit to Customer Site** — Started at **{active_visit['PunchInTime']}** | Live GPS Tracking Active")
-            if st.button("📍 Customer End Reached (Stop Travel & Unlock Productivity)", type="primary", width="stretch"):
+            st.warning(f"ðŸš— **In Transit to Customer Site** â€” Started at **{active_visit['PunchInTime']}** | Live GPS Tracking Active")
+            if st.button("ðŸ“ Customer End Reached (Stop Travel & Unlock Productivity)", type="primary", width="stretch"):
                 if not has_valid_gps or fe_lat is None or fe_lon is None:
-                    st.error("📍 Phone GPS is OFF! Please enable Location before marking Customer End Reached.")
+                    st.error("ðŸ“ Phone GPS is OFF! Please enable Location before marking Customer End Reached.")
                 else:
                     t_dur = calc_working_hours(active_visit["PunchInTime"], now_time)
                     start_ts_full = f"{today_str} {active_visit['PunchInTime']}"
@@ -557,10 +567,10 @@ elif screen == "Punch In / Visit & Punch Out":
                     st.success(f"Customer End Reached at {now_time}! Travel Time: {t_dur} | Distance: {total_km} km")
                     st.rerun()
 
-            st.info("ℹ️ **Productivity submission form is locked until you click `Customer End Reached` above.**")
+            st.info("â„¹ï¸ **Productivity submission form is locked until you click `Customer End Reached` above.**")
             st.stop()
 
-        st.success(f"✅ **On-Site at Customer End** | Travel Start: **{active_visit['PunchInTime']}** → Reached: **{_reached_time}** | Travel Time: **{_travel_dur}** | Distance: **{_travel_km} km**")
+        st.success(f"âœ… **On-Site at Customer End** | Travel Start: **{active_visit['PunchInTime']}** â†’ Reached: **{_reached_time}** | Travel Time: **{_travel_dur}** | Distance: **{_travel_km} km**")
 
         t_done, t_cancel = st.tabs([
             "? Submit Assigned Task Productivity" if is_assigned_mode else "? Submit Activity (Completed / Pending / Rescheduled)",
@@ -607,7 +617,7 @@ elif screen == "Punch In / Visit & Punch Out":
                     if not final_cust or not final_tkt or not work_notes.strip():
                         st.error("Customer Name, Ticket Number, and Work Done / Pending / Reschedule Reason are required.")
                     elif photo is None:
-                        st.error("📸 Site Photo is mandatory! Please upload a photo before saving.")
+                        st.error("ðŸ“¸ Site Photo is mandatory! Please upload a photo before saving.")
                     else:
                         photo_path = os.path.join(UPLOAD_DIR, f"{ist_now().strftime('%Y%m%d_%H%M%S')}_{photo.name}")
                         _site_bytes = bytes(photo.getbuffer())
@@ -679,7 +689,7 @@ elif screen == "Apply Leave":
                 st.error("Please enter a leave reason.")
             else:
                 d_str = l_date.strftime("%Y-%m-%d")
-                conn.execute("INSERT OR REPLACE INTO DailyAttendance VALUES (?, ?, ?, ?, ?, '—', '—', '0h 0m', ?, ?, ?)", (d_str, emp_id, user["EngineerName"], user_zone, user["City"] or "", f"On Leave ({l_type})", l_type, l_reason.strip()))
+                conn.execute("INSERT OR REPLACE INTO DailyAttendance VALUES (?, ?, ?, ?, ?, 'â€”', 'â€”', '0h 0m', ?, ?, ?)", (d_str, emp_id, user["EngineerName"], user_zone, user["City"] or "", f"On Leave ({l_type})", l_type, l_reason.strip()))
                 conn.commit()
                 st.success(f"{l_type} recorded for {d_str}.")
 
@@ -734,12 +744,12 @@ elif screen == "Assign Tasks & Notifications":
     all_fes = pd.read_sql("SELECT * FROM EngineerMasters WHERE UserRole = 'Field Engineer' AND Active = 1", conn)
     scoped_fes = scope_df(all_fes)
 
-    with st.expander("➕ Assign New Task to Field Engineer", expanded=True):
+    with st.expander("âž• Assign New Task to Field Engineer", expanded=True):
         if scoped_fes.empty:
             st.warning("No active Field Engineers in your zone.")
         else:
             with st.form("assign_form", clear_on_submit=True):
-                fe_map = {f"{r['EngineerName']} ({r['EmployeeID']}) — {r['Zone']} / {r['City']}": r for _, r in scoped_fes.iterrows()}
+                fe_map = {f"{r['EngineerName']} ({r['EmployeeID']}) â€” {r['Zone']} / {r['City']}": r for _, r in scoped_fes.iterrows()}
                 picked_fe_labels = st.multiselect("Field Engineers (Select 1 or More) *", list(fe_map.keys()))
                 c1, c2 = st.columns(2)
                 with c1:
@@ -789,8 +799,8 @@ elif screen == "Assign Tasks & Notifications":
     t_df = sort_by_priority(scope_df(pd.read_sql("SELECT * FROM AssignedTasks ORDER BY id DESC", conn)))
     active_tasks_df = t_df[t_df["TaskStatus"].isin(["Assigned", "Rescheduled"])] if not t_df.empty else pd.DataFrame()
     if not active_tasks_df.empty:
-        with st.expander("🔄 Cancel or Reschedule Assigned Task", expanded=True):
-            task_opts = {f"#{r['id']} | {r['EngineerName']} ({r['EmployeeID']}) — {r['CustomerName']} [{r['TicketNumber']}] ({r['TaskStatus']} | {r['RescheduleDate']})": r for _, r in active_tasks_df.iterrows()}
+        with st.expander("ðŸ”„ Cancel or Reschedule Assigned Task", expanded=True):
+            task_opts = {f"#{r['id']} | {r['EngineerName']} ({r['EmployeeID']}) â€” {r['CustomerName']} [{r['TicketNumber']}] ({r['TaskStatus']} | {r['RescheduleDate']})": r for _, r in active_tasks_df.iterrows()}
             sel_t = task_opts[st.selectbox("Select Task", list(task_opts.keys()), key="mod_t_pick")]
             act_choice = st.selectbox("Action *", ["Select Action...", "Cancel Task", "Reschedule Task"], key="mod_t_act")
             if act_choice == "Cancel Task":
@@ -838,9 +848,9 @@ elif screen == "Productivity Details":
         photo_rows = df[(df["PhotoURL"].notna() & (df["PhotoURL"] != "")) | (df.get("PhotoBase64", pd.Series(dtype=str)).notna() & (df.get("PhotoBase64", pd.Series(dtype=str)) != ""))]
         if not photo_rows.empty:
             st.divider()
-            st.subheader("📸 Uploaded Site Photos (TL / Manager / Admin View)")
+            st.subheader("ðŸ“¸ Uploaded Site Photos (TL / Manager / Admin View)")
             pic_labels = {
-                f"#{r['id']} — {r['EngineerName']} ({r['Zone']}) | {r['CustomerName']} | Ticket: {r['TicketNumber']} [{r['Status']}]": r
+                f"#{r['id']} â€” {r['EngineerName']} ({r['Zone']}) | {r['CustomerName']} | Ticket: {r['TicketNumber']} [{r['Status']}]": r
                 for _, r in photo_rows.iterrows()
             }
             picked_pic = st.selectbox("Select Activity to Inspect Site Photo", list(pic_labels.keys()))
@@ -865,7 +875,7 @@ elif screen == "Canceled Plans Log":
         st.download_button("Download Canceled Plans (Excel)", to_excel_bytes(cdf, "CanceledPlans"), fname, mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
 elif screen == "Attendance, Hours & Leave":
-    st.title(f"Daily Attendance, Working Hours & Leave ({today_str})" + (" — Sunday" if is_sunday else ""))
+    st.title(f"Daily Attendance, Working Hours & Leave ({today_str})" + (" â€” Sunday" if is_sunday else ""))
     fes = scope_df(pd.read_sql("SELECT EmployeeID, EngineerName, Zone, City FROM EngineerMasters WHERE UserRole = 'Field Engineer' AND Active = 1", conn))
     att = pd.read_sql("SELECT * FROM DailyAttendance WHERE AttendanceDate = ?", conn, params=(today_str,))
 
@@ -875,8 +885,8 @@ elif screen == "Attendance, Hours & Leave":
 
     if not fes.empty:
         merged = fes.merge(att[["EmployeeID", "PunchInTime", "PunchOutTime", "WorkingHours", "AttendanceStatus", "LeaveType", "LeaveReason"]], on="EmployeeID", how="left")
-        merged["PunchInTime"] = merged["PunchInTime"].fillna("—")
-        merged["PunchOutTime"] = merged["PunchOutTime"].fillna("—")
+        merged["PunchInTime"] = merged["PunchInTime"].fillna("â€”")
+        merged["PunchOutTime"] = merged["PunchOutTime"].fillna("â€”")
         merged["WorkingHours"] = merged["WorkingHours"].fillna("0h 0m")
         merged["AttendanceStatus"] = merged["AttendanceStatus"].fillna(default_status)
         merged["LeaveType"] = merged["LeaveType"].fillna(default_ltype)
@@ -889,20 +899,20 @@ elif screen == "Attendance, Hours & Leave":
             st.divider()
             st.subheader("Mark Leave / Week Off for Field Engineer (Admin)")
             with st.form("admin_leave_form"):
-                fe_sel = st.selectbox("Select Field Engineer", fes["EmployeeID"] + " — " + fes["EngineerName"])
+                fe_sel = st.selectbox("Select Field Engineer", fes["EmployeeID"] + " â€” " + fes["EngineerName"])
                 l_type = st.selectbox("Leave / Status Type", ["Personal Leave", "Medical Leave", "Casual / Other Leave", "Week Off"])
                 l_rem = st.text_input("Reason / Remarks")
                 if st.form_submit_button("Save Status", type="primary"):
-                    target_id = fe_sel.split(" — ")[0]
+                    target_id = fe_sel.split(" â€” ")[0]
                     target_row = fes[fes["EmployeeID"] == target_id].iloc[0]
                     st_label = "Week Off" if l_type == "Week Off" else f"On Leave ({l_type})"
-                    conn.execute("INSERT OR REPLACE INTO DailyAttendance VALUES (?, ?, ?, ?, ?, '—', '—', '0h 0m', ?, ?, ?)", (today_str, target_id, target_row["EngineerName"], target_row["Zone"], target_row["City"] or "", st_label, l_type, l_rem.strip()))
+                    conn.execute("INSERT OR REPLACE INTO DailyAttendance VALUES (?, ?, ?, ?, ?, 'â€”', 'â€”', '0h 0m', ?, ?, ?)", (today_str, target_id, target_row["EngineerName"], target_row["Zone"], target_row["City"] or "", st_label, l_type, l_rem.strip()))
                     conn.commit()
                     st.success("Status updated!")
                     st.rerun()
 
 elif screen in ["Employee Details (Zone View)", "Employee & Role Master"]:
-    st.title("Employee & Role Master" if can_edit_staff else f"Employee Details ({user_zone} Zone — View Only)")
+    st.title("Employee & Role Master" if can_edit_staff else f"Employee Details ({user_zone} Zone â€” View Only)")
     emp_df = scope_df(pd.read_sql("SELECT * FROM EngineerMasters", conn))
     st.dataframe(emp_df.drop(columns=["PasswordHash", "PhotoPath"], errors="ignore"), width="stretch", hide_index=True)
 
@@ -938,7 +948,7 @@ elif screen in ["Employee Details (Zone View)", "Employee & Role Master"]:
 
         if role == "Admin":
             st.divider()
-            st.subheader("🔐 Employee Login Credentials (Admin Only)")
+            st.subheader("ðŸ” Employee Login Credentials (Admin Only)")
             pw_df = pd.read_sql("SELECT EmployeeID, EngineerName, UserRole, Zone, City, EmailID, COALESCE(NULLIF(PlainPassword, ''), 'Ishan@2026 (Default)') AS Password, Active FROM EngineerMasters ORDER BY EmployeeID", conn)
             st.dataframe(pw_df, width="stretch", hide_index=True)
 
@@ -996,3 +1006,6 @@ if st.session_state.get("UserRole") == "Admin" or st.session_state.get("user_rol
 # --- LIVE PASSWORD UPDATE & PLAINPASSWORD SYNC ---
 from password_sync import render_password_change_ui
 render_password_change_ui()
+
+render_password_change_ui()
+
