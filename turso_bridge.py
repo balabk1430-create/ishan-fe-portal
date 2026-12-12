@@ -20,7 +20,7 @@ def _get_turso_creds():
 
 def turso_pipeline(statements: list):
     url, token = _get_turso_creds()
-    if not url or not token:
+    if not url or not token or not statements:
         return None
     reqs = []
     for s in statements:
@@ -46,7 +46,7 @@ def turso_pipeline(statements: list):
         f"{url}/v2/pipeline",
         headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
         json={"requests": reqs},
-        timeout=20
+        timeout=15
     )
     resp.raise_for_status()
     return resp.json()
@@ -61,8 +61,9 @@ def _parse_cell(cell):
         return float(cell["value"])
     return cell.get("value")
 
-def pull_turso_to_local(db_path: str):
-    """Downloads all tables and rows from Turso into local SQLite when container starts."""
+@st.cache_resource(show_spinner=False)
+def pull_turso_once(db_path: str) -> bool:
+    """Downloads all tables from Turso in just 2 HTTP calls total per server boot."""
     url, token = _get_turso_creds()
     if not url or not token:
         return False
@@ -71,32 +72,37 @@ def pull_turso_to_local(db_path: str):
     ])
     if not res:
         return False
-    rows = res["results"][0]["response"]["result"]["rows"]
-    if not rows:
-        return False  # Turso is empty; let local seed upload first
+    meta_rows = res["results"][0]["response"]["result"]["rows"]
+    if not meta_rows:
+        return False
 
-    conn = sqlite3.connect(db_path)
-    cur = conn.cursor()
-    for r in rows:
+    tables = []
+    select_stmts = []
+    for r in meta_rows:
         tname = _parse_cell(r[0])
         create_sql = _parse_cell(r[1])
-        if not tname or not create_sql:
-            continue
+        if tname and create_sql:
+            tables.append((tname, create_sql))
+            select_stmts.append(f"SELECT * FROM [{tname}];")
+
+    # Fetch ALL table contents in ONE single HTTP call
+    batch_res = turso_pipeline(select_stmts)
+    conn = sqlite3.connect(db_path)
+    cur = conn.cursor()
+    for idx, (tname, create_sql) in enumerate(tables):
         cur.execute(f"DROP TABLE IF EXISTS [{tname}];")
         cur.execute(create_sql)
-        data_res = turso_pipeline([f"SELECT * FROM [{tname}];"])
-        d_rows = data_res["results"][0]["response"]["result"]["rows"]
+        d_rows = batch_res["results"][idx]["response"]["result"]["rows"]
         if d_rows:
-            cols_count = len(d_rows[0])
-            placeholders = ", ".join(["?"] * cols_count)
+            placeholders = ", ".join(["?"] * len(d_rows[0]))
             parsed_rows = [tuple(_parse_cell(c) for c in dr) for dr in d_rows]
             cur.executemany(f"INSERT INTO [{tname}] VALUES ({placeholders})", parsed_rows)
     conn.commit()
     conn.close()
     return True
 
-def push_local_to_turso(db_path: str):
-    """Uploads local SQLite tables and rows to Turso so cloud state stays permanently saved."""
+def push_local_to_turso(db_path: str) -> bool:
+    """Pushes all local tables to Turso in a single fast HTTP pipeline batch."""
     url, token = _get_turso_creds()
     if not url or not token or not os.path.exists(db_path):
         return False
@@ -116,7 +122,5 @@ def push_local_to_turso(db_path: str):
             stmts.append((f"INSERT INTO [{tname}] VALUES ({placeholders})", list(r)))
     conn.close()
 
-    # Send in batches of 80 statements
-    for i in range(0, len(stmts), 80):
-        turso_pipeline(stmts[i:i+80])
+    turso_pipeline(stmts)
     return True

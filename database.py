@@ -1,8 +1,8 @@
-﻿import os
+import os
 import sqlite3
 import hashlib
 import streamlit as st
-from turso_bridge import pull_turso_to_local, push_local_to_turso
+from turso_bridge import pull_turso_once, push_local_to_turso
 
 DB_PATH = "ishan_workflow.db"
 
@@ -35,13 +35,7 @@ def _ensure_column(cur, table: str, col: str, col_def: str):
         cur.execute(f"ALTER TABLE {table} ADD COLUMN {col} {col_def}")
 
 def init_database():
-    # Pull latest permanent cloud data from Turso on fresh container startup
-    if not st.session_state.get("_turso_pulled"):
-        try:
-            pulled = pull_turso_to_local(DB_PATH)
-            st.session_state["_turso_pulled"] = True
-        except Exception:
-            pulled = False
+    pull_turso_once(DB_PATH)
 
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
@@ -214,7 +208,3 @@ def init_database():
 
     conn.commit()
     conn.close()
-    try:
-        push_local_to_turso(DB_PATH)
-    except Exception:
-        pass
