@@ -992,8 +992,3 @@ elif screen == "Profile Photo & Password":
 import streamlit as _st_tb
 if _st_tb.session_state.get("UserRole") != "Admin":
     _st_tb.markdown("<style>#MainMenu, header, footer, [data-testid='stToolbar'], [data-testid='stDecoration'] {display: none !important;}</style>", unsafe_allow_html=True)
-# --- ONE-CLICK WHATSAPP DISPATCH ON ASSIGN TASKS PAGE ---
-from whatsapp_dispatch import render_whatsapp_task_sender
-_page_vals = [str(v) for v in st.session_state.values()]
-if any("Assign Tasks" in v for v in _page_vals):
-    render_whatsapp_task_sender()
