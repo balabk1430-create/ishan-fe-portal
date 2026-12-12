@@ -14,6 +14,11 @@ def send_whatsapp_raw(mobile: str, message_text: str) -> tuple[bool, str]:
         instance_id = os.getenv("GREEN_INSTANCE_ID", "710722841761").strip()
         token = os.getenv("GREEN_API_TOKEN", "").strip()
 
+    # Force exact API subdomain even if Secrets still has https://greenapi.com
+    if "https://greenapi.com" not in api_url and "https://green-api.com" not in api_url:
+        prefix = instance_id[:4] if len(instance_id) >= 4 else "7107"
+        api_url = f"https://{prefix}.https://greenapi.com"
+
     if not token:
         return False, "GREEN_API_TOKEN is missing in Secrets."
 
