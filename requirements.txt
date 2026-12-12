@@ -1,7 +1,8 @@
-streamlit-autorefresh
+﻿streamlit-autorefresh
 requests
 streamlit
 pandas
 openpyxl
 pydeck
 streamlit-js-eval
+

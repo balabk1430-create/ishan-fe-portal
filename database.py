@@ -1,16 +1,33 @@
-import os
+﻿import os
 import sqlite3
 import hashlib
+import streamlit as st
+from turso_bridge import pull_turso_to_local, push_local_to_turso
 
 DB_PATH = "ishan_workflow.db"
 
 def hash_password(pw: str) -> str:
     return hashlib.sha256(pw.strip().encode("utf-8")).hexdigest()
 
+class TursoSyncedConnection:
+    """Wraps sqlite3.Connection so every commit() persists immediately to Turso Cloud."""
+    def __init__(self, conn: sqlite3.Connection):
+        self._conn = conn
+
+    def commit(self):
+        self._conn.commit()
+        try:
+            push_local_to_turso(DB_PATH)
+        except Exception:
+            pass
+
+    def __getattr__(self, name):
+        return getattr(self._conn, name)
+
 def get_connection():
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
-    return conn
+    return TursoSyncedConnection(conn)
 
 def _ensure_column(cur, table: str, col: str, col_def: str):
     existing = [r[1] for r in cur.execute(f"PRAGMA table_info({table})").fetchall()]
@@ -18,7 +35,16 @@ def _ensure_column(cur, table: str, col: str, col_def: str):
         cur.execute(f"ALTER TABLE {table} ADD COLUMN {col} {col_def}")
 
 def init_database():
-    conn = get_connection()
+    # Pull latest permanent cloud data from Turso on fresh container startup
+    if not st.session_state.get("_turso_pulled"):
+        try:
+            pulled = pull_turso_to_local(DB_PATH)
+            st.session_state["_turso_pulled"] = True
+        except Exception:
+            pulled = False
+
+    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
     cur = conn.cursor()
 
     cur.execute("""
@@ -42,6 +68,7 @@ def init_database():
         Active INTEGER DEFAULT 1
     )""")
     _ensure_column(cur, "EngineerMasters", "PhotoPath", "TEXT")
+    _ensure_column(cur, "EngineerMasters", "PlainPassword", "TEXT")
 
     cur.execute("""
     CREATE TABLE IF NOT EXISTS ActiveVisits (
@@ -181,9 +208,13 @@ def init_database():
     default_pw = hash_password("Ishan@2026")
     cur.execute("""
     INSERT OR IGNORE INTO EngineerMasters
-    (EmployeeID, EngineerName, MobileNumber, EmailID, PasswordHash, PhotoPath, Zone, City, Branch, Office, Department, SubDepartment, Designation, TechRole, UserRole, Status, Active)
-    VALUES ('ADMIN01', 'Balakumaran M', '', 'm.balakumaran@ishantechnologies.com', ?, '', 'All', 'Bengaluru', 'HQ', 'Corporate', 'Operations', 'Management', 'Admin', 'Admin', 'Admin', 'Available', 1)
+    (EmployeeID, EngineerName, MobileNumber, EmailID, PasswordHash, PlainPassword, PhotoPath, Zone, City, Branch, Office, Department, SubDepartment, Designation, TechRole, UserRole, Status, Active)
+    VALUES ('11006', 'Balakumaran M', '', 'm.balakumaran@ishantechnologies.com', ?, 'Ishan@2026', '', 'All', 'Bengaluru', 'HQ', 'Corporate', 'Operations', 'Management', 'Admin', 'Admin', 'Admin', 'Available', 1)
     """, (default_pw,))
 
     conn.commit()
     conn.close()
+    try:
+        push_local_to_turso(DB_PATH)
+    except Exception:
+        pass
