@@ -15,13 +15,13 @@ def send_whatsapp_raw(mobile: str, message_text: str) -> tuple[bool, str]:
         token = os.getenv("GREEN_API_TOKEN", "").strip()
 
     if not token:
-        return False, "GREEN_API_TOKEN is missing in Streamlit Cloud Secrets!"
+        return False, "GREEN_API_TOKEN is missing in Secrets."
 
     digits = "".join(ch for ch in str(mobile) if ch.isdigit())
     if len(digits) == 10:
         digits = "91" + digits
     if len(digits) < 12:
-        return False, f"No valid 10-digit mobile number found ({mobile})."
+        return False, f"Invalid or missing mobile number ({mobile})."
 
     endpoint = f"{api_url}/waInstance{instance_id}/sendMessage/{token}"
     payload = {"chatId": f"{digits}@c.us", "message": message_text}
@@ -29,14 +29,13 @@ def send_whatsapp_raw(mobile: str, message_text: str) -> tuple[bool, str]:
     try:
         resp = requests.post(endpoint, json=payload, timeout=12)
         if resp.status_code == 200:
-            return True, f"WhatsApp alert delivered to +{digits}!"
-        return False, f"Green-API Error {resp.status_code}: {resp.text}"
+            return True, f"WhatsApp sent to +{digits}"
+        return False, f"Green-API {resp.status_code}: {resp.text}"
     except Exception as e:
-        return False, f"Connection error: {e}"
+        return False, str(e)
 
 def get_mobile_by_emp(emp_id: str) -> str:
     target = str(emp_id).strip()
-    # Check SQLite DB
     for root, _, files in os.walk("."):
         if ".git" in root:
             continue
@@ -53,7 +52,6 @@ def get_mobile_by_emp(emp_id: str) -> str:
                         return str(row[0]).strip()
                 except Exception:
                     pass
-    # Fallback check CSV
     for f in os.listdir("."):
         if f.endswith(".csv"):
             try:
@@ -69,6 +67,6 @@ def get_mobile_by_emp(emp_id: str) -> str:
 def dispatch_fe_whatsapp(emp_id: str, title: str, body: str) -> tuple[bool, str]:
     mobile = get_mobile_by_emp(emp_id)
     if not mobile:
-        return False, f"No mobile number saved for Employee ID {emp_id}."
+        return False, f"No mobile number saved for {emp_id}"
     full_msg = f"*ISHAN TECHNOLOGIES — {title}*\n{body}"
     return send_whatsapp_raw(mobile, full_msg)

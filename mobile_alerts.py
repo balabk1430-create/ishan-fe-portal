@@ -53,3 +53,13 @@ def check_1hr_task_reminders(db_conn):
         db_conn.commit()
     except Exception:
         pass
+# --- AUTOMATIC GREEN-API WHATSAPP TRIGGER ---
+from whatsapp_cloud_api import dispatch_fe_whatsapp
+_orig_send_fe_mobile_alert = send_fe_mobile_alert
+def send_fe_mobile_alert(emp_id, title, message, priority="high", *args, **kwargs):
+    res = _orig_send_fe_mobile_alert(emp_id, title, message, priority=priority, *args, **kwargs)
+    try:
+        dispatch_fe_whatsapp(emp_id, title, message)
+    except Exception:
+        pass
+    return res
