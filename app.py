@@ -354,6 +354,7 @@ for item in menu:
     btn_type = "primary" if st.session_state.nav_screen == item else "secondary"
     if st.sidebar.button(item, key=f"nav_{item}", width="stretch", type=btn_type):
         st.session_state.nav_screen = item
+        st.session_state["_close_mobile_sidebar"] = True
         st.rerun()
 
 st.sidebar.divider()
@@ -362,12 +363,17 @@ if st.sidebar.button("🚪 Logout", width="stretch"):
     st.session_state.nav_screen = None
     st.rerun()
 
-if _is_mobile_device:
-    _picked_mobile_nav = st.selectbox("📱 Switch Screen", menu, index=menu.index(st.session_state.nav_screen), key="mobile_top_nav")
-    if _picked_mobile_nav != st.session_state.nav_screen:
-        st.session_state.nav_screen = _picked_mobile_nav
-        st.rerun()
 
+
+# --- AUTO-CLOSE MOBILE SIDEBAR ON NAVIGATION ---
+if _is_mobile_device and st.session_state.pop("_close_mobile_sidebar", False):
+    import streamlit.components.v1 as _stc
+    _stc.html('''
+        <script>
+        const btn = window.parent.document.querySelector('[data-testid="stSidebarCollapseButton"] button, [data-testid="baseButton-headerNoPadding"]');
+        if (btn) { btn.click(); }
+        </script>
+    ''', height=0)
 screen = st.session_state.nav_screen
 
 if screen == "Dashboard":
