@@ -732,6 +732,12 @@ elif screen == "Live Map & GPS Tracking":
 
 elif screen == "Assign Tasks & Notifications":
     st.title("Assign Field Tasks & Live Status Sheet")
+    if "last_wa_status" in st.session_state:
+        _wa_ok, _wa_msg = st.session_state.pop("last_wa_status")
+        if _wa_ok:
+            st.success(f"✅ {_wa_msg}")
+        else:
+            st.error(f"❌ WhatsApp Not Sent: {_wa_msg}")
     all_fes = pd.read_sql("SELECT * FROM EngineerMasters WHERE UserRole = 'Field Engineer' AND Active = 1", conn)
     scoped_fes = scope_df(all_fes)
 
