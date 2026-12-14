@@ -716,8 +716,11 @@ elif screen == "My Productivity & Canceled Logs":
     fe_prod_view = my_prod.drop(columns=["PhotoURL", "PhotoBase64"], errors="ignore")
     st.subheader("Productivity Records")
     st.dataframe(fe_prod_view, width="stretch", hide_index=True)
-    if not fe_prod_view.empty:
-        st.download_button("Download My Productivity (Excel)", to_excel_bytes(fe_prod_view, "MyProductivity"), f"Productivity_{emp_id}_{today_str}.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    _fe_dc1, _fe_dc2 = st.columns(2)
+    with _fe_dc1:
+        st.download_button("📥 Download Excel (.xlsx)", to_excel_bytes(fe_prod_view, "MyProductivity"), f"Productivity_{emp_id}_{today_str}.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True, key="dl_fe_prod_xlsx")
+    with _fe_dc2:
+        st.download_button("📄 Download CSV (.csv)", fe_prod_view.to_csv(index=False).encode("utf-8-sig"), f"Productivity_{emp_id}_{today_str}.csv", mime="text/csv", use_container_width=True, key="dl_fe_prod_csv")
 
     st.subheader("Canceled Plans")
     st.dataframe(my_canc, width="stretch", hide_index=True)
@@ -856,10 +859,14 @@ elif screen == "Productivity Details":
         df = df[df["Zone"].isin(z_f)]
     df_clean_view = df.drop(columns=["PhotoBase64"], errors="ignore")
     st.dataframe(df_clean_view, width="stretch", hide_index=True)
+    _base_fname = f"Productivity_All_Zones_{today_str}" if is_admin_or_gm else f"Productivity_{user_zone.replace('/', '_')}_{today_str}"
+    _dc1, _dc2 = st.columns(2)
+    with _dc1:
+        st.download_button("📥 Download Productivity (Excel)", to_excel_bytes(df_clean_view, "Productivity"), f"{_base_fname}.xlsx", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", use_container_width=True, key="dl_mgr_prod_xlsx")
+    with _dc2:
+        st.download_button("📄 Download Productivity (CSV)", df_clean_view.to_csv(index=False).encode("utf-8-sig"), f"{_base_fname}.csv", mime="text/csv", use_container_width=True, key="dl_mgr_prod_csv")
 
     if not df.empty:
-        fname = f"Productivity_All_Zones_{today_str}.xlsx" if is_admin_or_gm else f"Productivity_{user_zone.replace('/', '_')}_{today_str}.xlsx"
-        st.download_button("Download Productivity Report (Excel)", to_excel_bytes(df_clean_view, "Productivity"), fname, mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
         photo_rows = df[(df["PhotoURL"].notna() & (df["PhotoURL"] != "")) | (df.get("PhotoBase64", pd.Series(dtype=str)).notna() & (df.get("PhotoBase64", pd.Series(dtype=str)) != ""))]
         if not photo_rows.empty:
