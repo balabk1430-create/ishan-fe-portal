@@ -232,7 +232,7 @@ _can_use_desktop = (is_admin_or_gm or can_edit_staff or is_tl_or_mgr)
 if not _can_use_desktop:
     from streamlit_js_eval import streamlit_js_eval
     _standalone_val = streamlit_js_eval(
-        js_expressions="(window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) ? 'YES' : 'NO'",
+        js_expressions="(() => { try { const w = window.top || window; const isStandalone = w.matchMedia('(display-mode: standalone)').matches || w.matchMedia('(display-mode: minimal-ui)').matches || w.navigator.standalone === true; const noUrlBar = (w.outerHeight - w.innerHeight) < 85 && !/wv|FBAN|FBAV|Instagram|WhatsApp/i.test(navigator.userAgent); return (isStandalone || noUrlBar) ? 'YES' : 'NO'; } catch(e) { return 'YES'; } })()",
         key=f"pwa_standalone_chk_{emp_id}"
     )
     if _standalone_val is None:
