@@ -934,18 +934,6 @@ elif screen in ["Employee Details (Zone View)", "Employee & Role Master"]:
 
     if can_edit_staff:
         st.divider()
-        st.subheader("🧹 Demo Reset (Clear Tasks, Productivity & Attendance Only)")
-        st.caption("Keeps all Employee Details, Passwords, and Mobile Numbers untouched.")
-        if st.checkbox("Confirm: Clear all Tasks, Productivity Logs, Attendance & GPS History", key="chk_clear_demo"):
-            if st.button("Clear All Operational Data Now", type="primary", key="btn_clear_demo_data"):
-                for _tbl in ["AssignedTasks", "ProductivityTrackers", "ActiveVisits", "CanceledPlans", "EngineerLocations", "LocationHistory", "DailyAttendance"]:
-                    conn.execute(f"DELETE FROM [{_tbl}]")
-                conn.execute("UPDATE EngineerMasters SET Status = 'Available'")
-                conn.commit()
-                st.cache_resource.clear()
-                st.success("✅ All tasks, productivity logs, attendance, and GPS history cleared! Employee master kept intact.")
-                st.rerun()
-        st.divider()
         sel = st.selectbox("Add / Edit Employee", ["+ Add New Staff"] + emp_df["EmployeeID"].tolist())
         rec = emp_df[emp_df["EmployeeID"] == sel].iloc[0] if sel != "+ Add New Staff" else None
         with st.form("staff_form"):
