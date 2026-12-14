@@ -1020,7 +1020,7 @@ elif screen == "Profile Photo & Password":
                 if len(npw) < 6 or npw != cpw:
                     st.error("Passwords must match and be at least 6 characters.")
                 else:
-                    conn.execute("UPDATE EngineerMasters SET PasswordHash = ?, PlainPassword = ? WHERE EmployeeID = ?", (hash_password(npw), npw, emp_id))
+                    conn.execute("UPDATE EngineerMasters SET PasswordHash = ?, PlainPassword = ? WHERE EmployeeID = ?", (hash_password(npw), npw.strip(), emp_id))
                     conn.commit()
                     st.success("Password updated!")
 
