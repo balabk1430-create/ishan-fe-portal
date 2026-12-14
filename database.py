@@ -1,4 +1,4 @@
-﻿import os
+import os
 import sqlite3
 import hashlib
 import threading
@@ -23,7 +23,7 @@ class TursoSyncedConnection:
 
     def commit(self):
         self._conn.commit()
-        threading.Thread(target=_async_turso_push, daemon=True).start()
+        _async_turso_push()
 
     def __getattr__(self, name):
         return getattr(self._conn, name)
