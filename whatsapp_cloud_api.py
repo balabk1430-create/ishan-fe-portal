@@ -1,4 +1,4 @@
-﻿import os
+import os
 import sqlite3
 import pandas as pd
 import requests
@@ -71,3 +71,45 @@ def dispatch_fe_whatsapp(emp_id: str, title: str, body: str) -> tuple[bool, str]
         return False, f"No mobile number saved for Employee ID {emp_id}."
     full_msg = f"*ISHAN TECHNOLOGIES — {title}*\n{body}"
     return send_whatsapp_raw(mobile, full_msg)
+
+def notify_assigner_whatsapp(db_conn, task_id: int, fe_id: str, fe_name: str, cust: str, ticket: str, reason: str):
+    """Finds whoever assigned the task (by AssignedByEmail or AssignedByName) and sends them a WhatsApp alert."""
+    try:
+        t_row = db_conn.execute(
+            "SELECT AssignedByEmail, AssignedByName FROM AssignedTasks WHERE id = ? LIMIT 1;",
+            (int(task_id),)
+        ).fetchone()
+        if not t_row:
+            return False, "Task record not found."
+        by_email = str(t_row[0] or "").strip().lower()
+        by_name = str(t_row[1] or "").strip()
+
+        m_row = None
+        if by_email:
+            m_row = db_conn.execute(
+                "SELECT MobileNumber, EngineerName FROM EngineerMasters WHERE LOWER(TRIM(EmailID)) = ? LIMIT 1;",
+                (by_email,)
+            ).fetchone()
+        if (not m_row or not m_row[0]) and by_name:
+            m_row = db_conn.execute(
+                "SELECT MobileNumber, EngineerName FROM EngineerMasters WHERE TRIM(EngineerName) = ? LIMIT 1;",
+                (by_name,)
+            ).fetchone()
+
+        if not m_row or not m_row[0]:
+            return False, f"No mobile number saved for assigner ({by_name or by_email})."
+
+        assigner_mobile = str(m_row[0]).strip()
+        assigner_name = str(m_row[1] or by_name or "Manager").strip()
+        msg = (
+            f"*ISHAN TECHNOLOGIES — TASK CANCELED BY FE*\n"
+            f"Hi {assigner_name},\n"
+            f"Canceled By: {fe_name} ({fe_id})\n"
+            f"Task ID: #{task_id}\n"
+            f"Customer: {cust}\n"
+            f"Ticket: {ticket}\n"
+            f"Reason: {reason}"
+        )
+        return send_whatsapp_raw(assigner_mobile, msg)
+    except Exception as e:
+        return False, str(e)

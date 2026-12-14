@@ -666,6 +666,9 @@ elif screen == "Punch In / Visit & Punch Out":
                         conn.execute("DELETE FROM ActiveVisits WHERE EmployeeID = ?", (emp_id,))
                         conn.execute("INSERT OR REPLACE INTO EngineerLocations VALUES (?, ?, ?, ?, ?, ?, 'Available (Task Canceled)', ?)", (emp_id, user["EngineerName"], user_zone, user["City"] or "", fe_lat, fe_lon, now_ts))
                         conn.commit()
+                        if tid > 0:
+                            from whatsapp_cloud_api import notify_assigner_whatsapp
+                            notify_assigner_whatsapp(conn, tid, emp_id, user["EngineerName"], fin_c_cust, fin_c_tkt, c_reason.strip())
                         st.success("Task marked as Canceled. You can now start another activity.")
                         st.rerun()
 
