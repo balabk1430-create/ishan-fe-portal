@@ -14,9 +14,9 @@ def send_whatsapp_raw(mobile: str, message_text: str) -> tuple[bool, str]:
         token = os.getenv("GREEN_API_TOKEN", "").strip()
         api_url = os.getenv("GREEN_API_URL", "https://greenapi.com").strip().rstrip("/")
 
-    if "https://greenapi.com" not in api_url and "https://green-api.com" not in api_url:
-        prefix = instance_id[:4] if len(instance_id) >= 4 else "7107"
-        api_url = f"https://{prefix}.https://greenapi.com"
+    # Enforce clean https://greenapi.com host
+    if not api_url.startswith("https://7107.api."):
+        api_url = "https://greenapi.com"
 
     if not token:
         return False, "GREEN_API_TOKEN is missing in Streamlit Cloud Secrets."
