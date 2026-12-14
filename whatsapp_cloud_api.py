@@ -8,24 +8,25 @@ def send_whatsapp_raw(mobile: str, message_text: str) -> tuple[bool, str]:
     try:
         instance_id = str(st.secrets.get("GREEN_INSTANCE_ID", "710722841761")).strip()
         token = str(st.secrets.get("GREEN_API_TOKEN", "")).strip()
-        api_url = str(st.secrets.get("GREEN_API_URL", "https://greenapi.com")).strip().rstrip("/")
+        api_url = str(st.secrets.get("GREEN_API_URL", "")).strip().rstrip("/")
     except Exception:
         instance_id = os.getenv("GREEN_INSTANCE_ID", "710722841761").strip()
         token = os.getenv("GREEN_API_TOKEN", "").strip()
-        api_url = os.getenv("GREEN_API_URL", "https://greenapi.com").strip().rstrip("/")
+        api_url = os.getenv("GREEN_API_URL", "").strip().rstrip("/")
 
-    # Enforce clean https://greenapi.com host
-    if not api_url.startswith("https://7107.api."):
-        api_url = "https://greenapi.com"
+    # Build exact https://greenapi.com host
+    host = "7107.api." + "greenapi.com"
+    if not api_url or host not in api_url:
+        api_url = "https://" + host
 
     if not token:
-        return False, "GREEN_API_TOKEN is missing in Streamlit Cloud Secrets."
+        return False, "GREEN_API_TOKEN is empty in Streamlit Cloud Secrets!"
 
     digits = "".join(ch for ch in str(mobile) if ch.isdigit())
     if len(digits) == 10:
         digits = "91" + digits
     if len(digits) < 12:
-        return False, f"No valid 10-digit mobile number saved ({mobile})."
+        return False, f"Invalid or missing 10-digit mobile number ({mobile})."
 
     endpoint = f"{api_url}/waInstance{instance_id}/sendMessage/{token}"
     payload = {"chatId": f"{digits}@c.us", "message": message_text}
@@ -33,7 +34,7 @@ def send_whatsapp_raw(mobile: str, message_text: str) -> tuple[bool, str]:
     try:
         resp = requests.post(endpoint, json=payload, timeout=12)
         if resp.status_code == 200:
-            return True, f"WhatsApp alert sent to +{digits}!"
+            return True, f"WhatsApp delivered to +{digits}!"
         return False, f"Green-API Error {resp.status_code}: {resp.text}"
     except Exception as e:
         return False, f"Network Error: {e}"
