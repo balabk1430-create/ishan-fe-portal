@@ -626,12 +626,22 @@ elif screen == "Punch In / Visit & Punch Out":
                         _site_b64 = f"data:image/{_site_ext};base64," + base64.b64encode(_site_bytes).decode("utf-8")
 
                         work_dur_str = calc_working_hours(_reached_time, now_time) if _reached_time else calc_working_hours(active_visit["PunchInTime"], now_time)
+                        _team_members_str = f"{user['EngineerName']} ({emp_id})"
+                        if is_assigned_mode and linked_task is not None:
+                            _rem_raw = str(linked_task["StatusRemark"] or "")
+                            if "Joint Task (" in _rem_raw:
+                                _team_members_str = _rem_raw.split("Joint Task (", 1)[1].rstrip(")")
+                            else:
+                                _co_rows = conn.execute("SELECT EngineerName, EmployeeID FROM AssignedTasks WHERE TicketNumber = ? AND CreatedDate = ?", (final_tkt, linked_task["CreatedDate"])).fetchall()
+                                if len(_co_rows) > 1:
+                                    _team_members_str = ", ".join([f"{r[0]} ({r[1]})" for r in _co_rows])
+
                         conn.execute("""
                             INSERT INTO ProductivityTrackers
                             (VisitDate, EngineerName, EmployeeID, Zone, City, ActivityType, CustomerName,
-                             TicketNumber, ServiceID, Address, CustomerLatLong, BTSEndLatLong, WorkDone, Status, RescheduleDate, Latitude, Longitude, PhotoURL, PhotoBase64, VisitStartTime, CustomerReachedTime, TravelDuration, TravelKm, VisitEndTime, WorkDuration)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                        """, (today_str, user["EngineerName"], emp_id, user_zone, final_city, final_act, final_cust, final_tkt, final_srv, final_addr, final_cll, final_bll, work_notes.strip(), outcome, r_date_str, fe_lat, fe_lon, photo_path, _site_b64, active_visit["PunchInTime"], _reached_time, _travel_dur, _travel_km, now_time, work_dur_str))
+                             TicketNumber, ServiceID, Address, CustomerLatLong, BTSEndLatLong, WorkDone, Status, RescheduleDate, Latitude, Longitude, PhotoURL, PhotoBase64, VisitStartTime, CustomerReachedTime, TravelDuration, TravelKm, VisitEndTime, WorkDuration, TeamMembers)
+                            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        """, (today_str, user["EngineerName"], emp_id, user_zone, final_city, final_act, final_cust, final_tkt, final_srv, final_addr, final_cll, final_bll, work_notes.strip(), outcome, r_date_str, fe_lat, fe_lon, photo_path, _site_b64, active_visit["PunchInTime"], _reached_time, _travel_dur, _travel_km, now_time, work_dur_str, _team_members_str))
 
                         if is_assigned_mode:
                             if outcome == "Completed":
@@ -794,7 +804,7 @@ elif screen == "Assign Tasks & Notifications":
                                  EmployeeID, EngineerName, Zone, City, ActivityType, CustomerName, TicketNumber, ServiceID, Address, CustomerLatLong, BTSEndLatLong, Priority, TaskStatus, RescheduleDate, StatusRemark, UpdatedAt, ReminderSent)
                                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Assigned', ?, ?, ?, 0)
                             """, (today_str, ist_now().strftime("%I:%M:%S %p"), user["EmailID"], user["EngineerName"], role, sel_fe["EmployeeID"], sel_fe["EngineerName"], sel_fe["Zone"], sel_fe["City"] or "", t_act, t_cust.strip(), t_ticket.strip(), t_srv.strip(), t_addr.strip(), t_cll.strip(), t_bll.strip(), t_prio, sched_dt_str, team_note, now_ts))
-                            alert_msg = f"New {t_prio} Task Assigned\nCustomer: {t_cust.strip()}\nTicket: {t_ticket.strip()}\nService ID: {t_srv.strip()}\nActivity: {t_act}\nScheduled: {sched_dt_str}\nTeam: {all_names}\nAddress: {t_addr.strip()}\nCustomer Lat/Long: {t_cll.strip() or 'N/A'}\nBTS End Lat/Long: {t_bll.strip() or 'N/A'}"
+                            alert_msg = f"New {t_prio} Task Assigned\nCustomer: {t_cust.strip()}\nTicket: {t_ticket.strip()}\nService ID: {t_srv.strip()}\nActivity: {t_act}\nScheduled: {sched_dt_str}\nCombined Working Team ({len(sel_fes_list)}): {all_names}\nAddress: {t_addr.strip()}\nCustomer Lat/Long: {t_cll.strip() or 'N/A'}\nBTS End Lat/Long: {t_bll.strip() or 'N/A'}"
                             send_fe_mobile_alert(sel_fe["EmployeeID"], f"New Task: {t_cust.strip()} ({t_ticket.strip()})", alert_msg, priority="urgent" if t_prio == "Urgent" else "high")
 
                         conn.commit()

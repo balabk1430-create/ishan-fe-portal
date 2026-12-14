@@ -104,7 +104,7 @@ def init_database():
         BTSEndLatLong TEXT, WorkDone TEXT, Status TEXT, RescheduleDate TEXT,
         Latitude REAL, Longitude REAL, PhotoURL TEXT, VisitStartTime TEXT, VisitEndTime TEXT
     )""")
-    for c in ["Address", "CustomerLatLong", "BTSEndLatLong", "RescheduleDate"]:
+    for c in ["Address", "CustomerLatLong", "BTSEndLatLong", "RescheduleDate", "TeamMembers"]:
         _ensure_column(cur, "ProductivityTrackers", c, "TEXT")
 
     cur.execute("""
