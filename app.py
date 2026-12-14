@@ -97,7 +97,7 @@ def ensure_travel_columns(db_conn):
 ensure_travel_columns(conn)
 for _alter in [
     "ALTER TABLE EngineerMasters ADD COLUMN PhotoBase64 TEXT DEFAULT ''",
-    "ALTER TABLE EngineerMasters ADD COLUMN PlainPassword TEXT DEFAULT ''",
+    "ALTER TABLE EngineerMasters ADD COLUMN Password TEXT DEFAULT 'Ishan@2026'",
     "ALTER TABLE ProductivityTrackers ADD COLUMN PhotoBase64 TEXT DEFAULT ''"
 ]:
     try:
@@ -189,7 +189,7 @@ if not st.session_state.user_email:
                 "SELECT * FROM EngineerMasters WHERE LOWER(EmailID) = ? AND Active = 1",
                 (email_in.strip().lower(),),
             ).fetchone()
-            if row and row["PasswordHash"] == hash_password(pw_in):
+            if row and str(row["Password"] or "Ishan@2026").strip() == pw_in.strip():
                 st.session_state.user_email = row["EmailID"].lower()
                 st.session_state.nav_screen = None
                 st.rerun()
@@ -937,7 +937,7 @@ elif screen == "Attendance, Hours & Leave":
 elif screen in ["Employee Details (Zone View)", "Employee & Role Master"]:
     st.title("Employee & Role Master" if can_edit_staff else f"Employee Details ({user_zone} Zone — View Only)")
     emp_df = scope_df(pd.read_sql("SELECT * FROM EngineerMasters", conn))
-    st.dataframe(emp_df.drop(columns=(["PasswordHash", "PhotoPath"] if can_edit_staff else ["PasswordHash", "PhotoPath", "PlainPassword"]), errors="ignore"), width="stretch", hide_index=True)
+    st.dataframe(emp_df.drop(columns=(["PasswordHash", "Password", "PhotoPath", "PhotoBase64"] if can_edit_staff else ["PasswordHash", "Password", "Password", "PhotoPath", "PhotoBase64"]), errors="ignore"), width="stretch", hide_index=True)
 
     if can_edit_staff:
         st.divider()
@@ -960,11 +960,11 @@ elif screen in ["Employee Details (Zone View)", "Employee & Role Master"]:
                 e_act = st.checkbox("Active", value=bool(rec["Active"]) if rec is not None else True)
 
             if st.form_submit_button("Save Staff", type="primary"):
-                plain_pw = e_pw.strip() if e_pw.strip() else ((rec["PlainPassword"] if "PlainPassword" in rec.keys() and rec["PlainPassword"] else "Ishan@2026") if rec is not None else "Ishan@2026")
+                single_pw = e_pw.strip() if e_pw.strip() else ((str(rec["Password"]).strip() if "Password" in rec.keys() and str(rec["Password"] or "").strip() else "Ishan@2026") if rec is not None else "Ishan@2026")
                 pwh = hash_password(e_pw.strip()) if e_pw.strip() else (rec["PasswordHash"] if rec is not None else hash_password("Ishan@2026"))
                 old_pp = (rec["PhotoPath"] if rec is not None and "PhotoPath" in rec.keys() else "") or ""
                 old_pb = (rec["PhotoBase64"] if rec is not None and "PhotoBase64" in rec.keys() else "") or ""
-                conn.execute("INSERT OR REPLACE INTO EngineerMasters (EmployeeID, EngineerName, MobileNumber, EmailID, PasswordHash, PlainPassword, PhotoPath, PhotoBase64, Zone, City, TechRole, UserRole, Status, Active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Available', ?)", (e_id.strip(), e_name.strip(), e_mob.strip(), e_email.strip().lower(), pwh, plain_pw, old_pp, old_pb, e_zone, e_city.strip(), e_role, e_role, int(e_act)))
+                conn.execute("INSERT OR REPLACE INTO EngineerMasters (EmployeeID, EngineerName, MobileNumber, EmailID, Password, PhotoPath, PhotoBase64, Zone, City, TechRole, UserRole, Status, Active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Available', ?)", (e_id.strip(), e_name.strip(), e_mob.strip(), e_email.strip().lower(), single_pw, old_pp, old_pb, e_zone, e_city.strip(), e_role, e_role, int(e_act)))
                 conn.commit()
                 st.success("Saved!")
                 st.rerun()
@@ -972,7 +972,7 @@ elif screen in ["Employee Details (Zone View)", "Employee & Role Master"]:
         if role == "Admin":
             st.divider()
             st.subheader("🔐 Employee Login Credentials (Admin Only)")
-            pw_df = pd.read_sql("SELECT EmployeeID, EngineerName, UserRole, Zone, City, EmailID, COALESCE(NULLIF(PlainPassword, ''), 'Ishan@2026 (Default)') AS Password, Active FROM EngineerMasters ORDER BY EmployeeID", conn)
+            pw_df = pd.read_sql("SELECT EmployeeID, EngineerName, UserRole, Zone, City, EmailID, COALESCE(NULLIF(Password, ''), 'Ishan@2026 (Default)') AS Password, Active FROM EngineerMasters ORDER BY EmployeeID", conn)
             st.dataframe(pw_df, width="stretch", hide_index=True)
 
 elif screen == "Profile Photo & Password":
@@ -1015,7 +1015,7 @@ elif screen == "Profile Photo & Password":
                 if len(npw) < 6 or npw != cpw:
                     st.error("Passwords must match and be at least 6 characters.")
                 else:
-                    conn.execute("UPDATE EngineerMasters SET PasswordHash = ?, PlainPassword = ? WHERE EmployeeID = ?", (hash_password(npw), npw.strip(), emp_id))
+                    conn.execute("UPDATE EngineerMasters SET Password = ? WHERE EmployeeID = ?", (npw.strip(), emp_id))
                     conn.commit()
                     st.success("Password updated!")
 

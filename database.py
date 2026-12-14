@@ -81,13 +81,13 @@ def init_database():
     cur.execute("""
     CREATE TABLE IF NOT EXISTS EngineerMasters (
         EmployeeID TEXT PRIMARY KEY, EngineerName TEXT NOT NULL, MobileNumber TEXT,
-        EmailID TEXT UNIQUE NOT NULL, PasswordHash TEXT, PhotoPath TEXT, Zone TEXT,
+        EmailID TEXT UNIQUE NOT NULL, Password TEXT DEFAULT 'Ishan@2026', PhotoPath TEXT, Zone TEXT,
         City TEXT, Branch TEXT, Office TEXT, Department TEXT, SubDepartment TEXT,
         Designation TEXT, TechRole TEXT, UserRole TEXT DEFAULT 'Field Engineer',
         Status TEXT DEFAULT 'Available', Active INTEGER DEFAULT 1
     )""")
     _ensure_column(cur, "EngineerMasters", "PhotoPath", "TEXT")
-    _ensure_column(cur, "EngineerMasters", "PlainPassword", "TEXT")
+    _ensure_column(cur, "EngineerMasters", "Password", "TEXT DEFAULT 'Ishan@2026'")
 
     cur.execute("""
     CREATE TABLE IF NOT EXISTS ActiveVisits (
@@ -150,12 +150,11 @@ def init_database():
     for c in ["PunchOutTime", "WorkingHours", "LeaveType", "LeaveReason"]:
         _ensure_column(cur, "DailyAttendance", c, "TEXT")
 
-    default_pw = hash_password("Ishan@2026")
     cur.execute("""
     INSERT OR IGNORE INTO EngineerMasters
-    (EmployeeID, EngineerName, MobileNumber, EmailID, PasswordHash, PlainPassword, PhotoPath, Zone, City, Branch, Office, Department, SubDepartment, Designation, TechRole, UserRole, Status, Active)
-    VALUES ('11006', 'Balakumaran M', '', 'm.balakumaran@ishantechnologies.com', ?, 'Ishan@2026', '', 'All', 'Bengaluru', 'HQ', 'Corporate', 'Operations', 'Management', 'Admin', 'Admin', 'Admin', 'Available', 1)
-    """, (default_pw,))
+    (EmployeeID, EngineerName, MobileNumber, EmailID, Password, PhotoPath, Zone, City, Branch, Office, Department, SubDepartment, Designation, TechRole, UserRole, Status, Active)
+    VALUES ('11006', 'Balakumaran M', '', 'm.balakumaran@ishantechnologies.com', 'Ishan@2026', '', 'All', 'Bengaluru', 'HQ', 'Corporate', 'Operations', 'Management', 'Admin', 'Admin', 'Admin', 'Available', 1)
+    """)
 
     conn.commit()
     conn.close()
