@@ -1,29 +1,59 @@
-import os
+﻿import os
 import sqlite3
 import hashlib
-import threading
 import streamlit as st
-from turso_bridge import pull_turso_once, push_local_to_turso
+from turso_bridge import pull_turso_once, turso_pipeline
 
 DB_PATH = "ishan_workflow.db"
+WRITE_PREFIXES = ("INSERT", "UPDATE", "DELETE", "REPLACE", "ALTER", "CREATE", "DROP")
 
 def hash_password(pw: str) -> str:
     return hashlib.sha256(pw.strip().encode("utf-8")).hexdigest()
 
-def _async_turso_push():
-    try:
-        push_local_to_turso(DB_PATH)
-    except Exception:
-        pass
+class FastTursoCursor:
+    def __init__(self, cur: sqlite3.Cursor, pending_writes: list):
+        self._cur = cur
+        self._pending = pending_writes
 
-class TursoSyncedConnection:
-    """Wraps sqlite3.Connection so every commit() syncs to Turso asynchronously without UI lag."""
+    def execute(self, sql: str, params=()):
+        res = self._cur.execute(sql, params)
+        first_word = sql.strip().split(None, 1)[0].upper() if sql.strip() else ""
+        if first_word in WRITE_PREFIXES:
+            self._pending.append((sql, list(params)))
+        return res
+
+    def executemany(self, sql: str, seq_of_params):
+        seq_list = list(seq_of_params)
+        res = self._cur.executemany(sql, seq_list)
+        first_word = sql.strip().split(None, 1)[0].upper() if sql.strip() else ""
+        if first_word in WRITE_PREFIXES:
+            for p in seq_list:
+                self._pending.append((sql, list(p)))
+        return res
+
+    def __getattr__(self, name):
+        return getattr(self._cur, name)
+
+class FastTursoConnection:
     def __init__(self, conn: sqlite3.Connection):
         self._conn = conn
+        self._pending = []
+
+    def cursor(self):
+        return FastTursoCursor(self._conn.cursor(), self._pending)
+
+    def execute(self, sql: str, params=()):
+        return self.cursor().execute(sql, params)
 
     def commit(self):
         self._conn.commit()
-        _async_turso_push()
+        if self._pending:
+            stmts = list(self._pending)
+            self._pending.clear()
+            try:
+                turso_pipeline(stmts)
+            except Exception:
+                pass
 
     def __getattr__(self, name):
         return getattr(self._conn, name)
@@ -31,7 +61,7 @@ class TursoSyncedConnection:
 def get_connection():
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
-    return TursoSyncedConnection(conn)
+    return FastTursoConnection(conn)
 
 def _ensure_column(cur, table: str, col: str, col_def: str):
     existing = [r[1] for r in cur.execute(f"PRAGMA table_info({table})").fetchall()]
@@ -41,168 +71,78 @@ def _ensure_column(cur, table: str, col: str, col_def: str):
 @st.cache_resource(show_spinner=False)
 def init_database():
     pull_turso_once(DB_PATH)
-
-    conn = sqlite3.connect(DB_PATH, check_same_thread=False)
-    conn.row_factory = sqlite3.Row
+    conn = get_connection()
     cur = conn.cursor()
 
     cur.execute("""
     CREATE TABLE IF NOT EXISTS EngineerMasters (
-        EmployeeID TEXT PRIMARY KEY,
-        EngineerName TEXT NOT NULL,
-        MobileNumber TEXT,
-        EmailID TEXT UNIQUE NOT NULL,
-        PasswordHash TEXT,
-        PhotoPath TEXT,
-        Zone TEXT,
-        City TEXT,
-        Branch TEXT,
-        Office TEXT,
-        Department TEXT,
-        SubDepartment TEXT,
-        Designation TEXT,
-        TechRole TEXT,
-        UserRole TEXT DEFAULT 'Field Engineer',
-        Status TEXT DEFAULT 'Available',
-        Active INTEGER DEFAULT 1
+        EmployeeID TEXT PRIMARY KEY, EngineerName TEXT NOT NULL, MobileNumber TEXT,
+        EmailID TEXT UNIQUE NOT NULL, PasswordHash TEXT, PhotoPath TEXT, Zone TEXT,
+        City TEXT, Branch TEXT, Office TEXT, Department TEXT, SubDepartment TEXT,
+        Designation TEXT, TechRole TEXT, UserRole TEXT DEFAULT 'Field Engineer',
+        Status TEXT DEFAULT 'Available', Active INTEGER DEFAULT 1
     )""")
     _ensure_column(cur, "EngineerMasters", "PhotoPath", "TEXT")
     _ensure_column(cur, "EngineerMasters", "PlainPassword", "TEXT")
 
     cur.execute("""
     CREATE TABLE IF NOT EXISTS ActiveVisits (
-        EmployeeID TEXT PRIMARY KEY,
-        EngineerName TEXT,
-        Zone TEXT,
-        City TEXT,
-        TaskID INTEGER,
-        PunchInTime TEXT,
-        Latitude REAL,
-        Longitude REAL,
-        Status TEXT DEFAULT 'Active'
+        EmployeeID TEXT PRIMARY KEY, EngineerName TEXT, Zone TEXT, City TEXT,
+        TaskID INTEGER, PunchInTime TEXT, Latitude REAL, Longitude REAL, Status TEXT DEFAULT 'Active'
     )""")
     _ensure_column(cur, "ActiveVisits", "TaskID", "INTEGER")
 
     cur.execute("""
     CREATE TABLE IF NOT EXISTS ProductivityTrackers (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        VisitDate TEXT,
-        EngineerName TEXT,
-        EmployeeID TEXT,
-        Zone TEXT,
-        City TEXT,
-        ActivityType TEXT,
-        CustomerName TEXT,
-        TicketNumber TEXT,
-        ServiceID TEXT,
-        Address TEXT,
-        CustomerLatLong TEXT,
-        BTSEndLatLong TEXT,
-        WorkDone TEXT,
-        Status TEXT,
-        RescheduleDate TEXT,
-        Latitude REAL,
-        Longitude REAL,
-        PhotoURL TEXT,
-        VisitStartTime TEXT,
-        VisitEndTime TEXT
+        id INTEGER PRIMARY KEY AUTOINCREMENT, VisitDate TEXT, EngineerName TEXT,
+        EmployeeID TEXT, Zone TEXT, City TEXT, ActivityType TEXT, CustomerName TEXT,
+        TicketNumber TEXT, ServiceID TEXT, Address TEXT, CustomerLatLong TEXT,
+        BTSEndLatLong TEXT, WorkDone TEXT, Status TEXT, RescheduleDate TEXT,
+        Latitude REAL, Longitude REAL, PhotoURL TEXT, VisitStartTime TEXT, VisitEndTime TEXT
     )""")
-    _ensure_column(cur, "ProductivityTrackers", "Address", "TEXT")
-    _ensure_column(cur, "ProductivityTrackers", "CustomerLatLong", "TEXT")
-    _ensure_column(cur, "ProductivityTrackers", "BTSEndLatLong", "TEXT")
-    _ensure_column(cur, "ProductivityTrackers", "RescheduleDate", "TEXT")
+    for c in ["Address", "CustomerLatLong", "BTSEndLatLong", "RescheduleDate"]:
+        _ensure_column(cur, "ProductivityTrackers", c, "TEXT")
 
     cur.execute("""
     CREATE TABLE IF NOT EXISTS CanceledPlans (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        CancelDate TEXT,
-        CancelTime TEXT,
-        EmployeeID TEXT,
-        EngineerName TEXT,
-        Zone TEXT,
-        City TEXT,
-        TaskID INTEGER,
-        CustomerName TEXT,
-        TicketNumber TEXT,
-        CancelReason TEXT,
-        Latitude REAL,
-        Longitude REAL
+        id INTEGER PRIMARY KEY AUTOINCREMENT, CancelDate TEXT, CancelTime TEXT,
+        EmployeeID TEXT, EngineerName TEXT, Zone TEXT, City TEXT, TaskID INTEGER,
+        CustomerName TEXT, TicketNumber TEXT, CancelReason TEXT, Latitude REAL, Longitude REAL
     )""")
 
     cur.execute("""
     CREATE TABLE IF NOT EXISTS AssignedTasks (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        CreatedDate TEXT,
-        CreatedTime TEXT,
-        AssignedByEmail TEXT,
-        AssignedByName TEXT,
-        AssignedByRole TEXT,
-        EmployeeID TEXT,
-        EngineerName TEXT,
-        Zone TEXT,
-        City TEXT,
-        ActivityType TEXT,
-        CustomerName TEXT,
-        TicketNumber TEXT,
-        ServiceID TEXT,
-        Address TEXT,
-        CustomerLatLong TEXT,
-        BTSEndLatLong TEXT,
-        Priority TEXT DEFAULT 'Normal',
-        TaskStatus TEXT DEFAULT 'Assigned',
-        RescheduleDate TEXT,
-        StatusRemark TEXT,
-        UpdatedAt TEXT
+        id INTEGER PRIMARY KEY AUTOINCREMENT, CreatedDate TEXT, CreatedTime TEXT,
+        AssignedByEmail TEXT, AssignedByName TEXT, AssignedByRole TEXT,
+        EmployeeID TEXT, EngineerName TEXT, Zone TEXT, City TEXT, ActivityType TEXT,
+        CustomerName TEXT, TicketNumber TEXT, ServiceID TEXT, Address TEXT,
+        CustomerLatLong TEXT, BTSEndLatLong TEXT, Priority TEXT DEFAULT 'Normal',
+        TaskStatus TEXT DEFAULT 'Assigned', RescheduleDate TEXT, StatusRemark TEXT, UpdatedAt TEXT
     )""")
-    _ensure_column(cur, "AssignedTasks", "ServiceID", "TEXT")
-    _ensure_column(cur, "AssignedTasks", "Address", "TEXT")
-    _ensure_column(cur, "AssignedTasks", "CustomerLatLong", "TEXT")
-    _ensure_column(cur, "AssignedTasks", "BTSEndLatLong", "TEXT")
-    _ensure_column(cur, "AssignedTasks", "RescheduleDate", "TEXT")
+    for c in ["ServiceID", "Address", "CustomerLatLong", "BTSEndLatLong", "RescheduleDate"]:
+        _ensure_column(cur, "AssignedTasks", c, "TEXT")
 
     cur.execute("""
     CREATE TABLE IF NOT EXISTS EngineerLocations (
-        EmployeeID TEXT PRIMARY KEY,
-        EngineerName TEXT,
-        Zone TEXT,
-        City TEXT,
-        Latitude REAL,
-        Longitude REAL,
-        VisitStatus TEXT,
-        LastUpdated TEXT
+        EmployeeID TEXT PRIMARY KEY, EngineerName TEXT, Zone TEXT, City TEXT,
+        Latitude REAL, Longitude REAL, VisitStatus TEXT, LastUpdated TEXT
     )""")
     _ensure_column(cur, "EngineerLocations", "VisitStatus", "TEXT")
 
     cur.execute("""
     CREATE TABLE IF NOT EXISTS LocationHistory (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        EmployeeID TEXT,
-        EngineerName TEXT,
-        Zone TEXT,
-        Latitude REAL,
-        Longitude REAL,
-        RecordedAt TEXT
+        id INTEGER PRIMARY KEY AUTOINCREMENT, EmployeeID TEXT, EngineerName TEXT,
+        Zone TEXT, Latitude REAL, Longitude REAL, RecordedAt TEXT
     )""")
 
     cur.execute("""
     CREATE TABLE IF NOT EXISTS DailyAttendance (
-        AttendanceDate TEXT,
-        EmployeeID TEXT,
-        EngineerName TEXT,
-        Zone TEXT,
-        City TEXT,
-        PunchInTime TEXT,
-        PunchOutTime TEXT,
-        WorkingHours TEXT,
-        AttendanceStatus TEXT,
-        LeaveType TEXT,
-        LeaveReason TEXT,
-        PRIMARY KEY (AttendanceDate, EmployeeID)
+        AttendanceDate TEXT, EmployeeID TEXT, EngineerName TEXT, Zone TEXT, City TEXT,
+        PunchInTime TEXT, PunchOutTime TEXT, WorkingHours TEXT, AttendanceStatus TEXT,
+        LeaveType TEXT, LeaveReason TEXT, PRIMARY KEY (AttendanceDate, EmployeeID)
     )""")
-    _ensure_column(cur, "DailyAttendance", "PunchOutTime", "TEXT")
-    _ensure_column(cur, "DailyAttendance", "WorkingHours", "TEXT")
-    _ensure_column(cur, "DailyAttendance", "LeaveType", "TEXT")
-    _ensure_column(cur, "DailyAttendance", "LeaveReason", "TEXT")
+    for c in ["PunchOutTime", "WorkingHours", "LeaveType", "LeaveReason"]:
+        _ensure_column(cur, "DailyAttendance", c, "TEXT")
 
     default_pw = hash_password("Ishan@2026")
     cur.execute("""
