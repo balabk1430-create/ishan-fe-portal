@@ -1,4 +1,4 @@
-﻿import os
+import os
 import sqlite3
 import hashlib
 import streamlit as st
@@ -54,7 +54,7 @@ class FastTursoConnection:
                 res = turso_pipeline(stmts)
                 if res and "results" in res:
                     for item in res["results"]:
-                        if item.get("type") == "error":
+                        if item.get("type") == "error" and "duplicate column" not in item.get("error", {}).get("message", "").lower() and "already exists" not in item.get("error", {}).get("message", "").lower():
                             st.warning(f"Turso Cloud Sync Warning: {item.get('error', {}).get('message', 'Write error')}")
             except Exception as e:
                 st.warning(f"Turso Cloud Sync Warning: {e}")
