@@ -51,9 +51,13 @@ class FastTursoConnection:
             stmts = list(self._pending)
             self._pending.clear()
             try:
-                turso_pipeline(stmts)
-            except Exception:
-                pass
+                res = turso_pipeline(stmts)
+                if res and "results" in res:
+                    for item in res["results"]:
+                        if item.get("type") == "error":
+                            st.warning(f"Turso Cloud Sync Warning: {item.get('error', {}).get('message', 'Write error')}")
+            except Exception as e:
+                st.warning(f"Turso Cloud Sync Warning: {e}")
 
     def __getattr__(self, name):
         return getattr(self._conn, name)
@@ -117,10 +121,12 @@ def init_database():
         EmployeeID TEXT, EngineerName TEXT, Zone TEXT, City TEXT, ActivityType TEXT,
         CustomerName TEXT, TicketNumber TEXT, ServiceID TEXT, Address TEXT,
         CustomerLatLong TEXT, BTSEndLatLong TEXT, Priority TEXT DEFAULT 'Normal',
-        TaskStatus TEXT DEFAULT 'Assigned', RescheduleDate TEXT, StatusRemark TEXT, UpdatedAt TEXT
+        TaskStatus TEXT DEFAULT 'Assigned', RescheduleDate TEXT, StatusRemark TEXT, UpdatedAt TEXT,
+        ReminderSent INTEGER DEFAULT 0
     )""")
     for c in ["ServiceID", "Address", "CustomerLatLong", "BTSEndLatLong", "RescheduleDate"]:
         _ensure_column(cur, "AssignedTasks", c, "TEXT")
+    _ensure_column(cur, "AssignedTasks", "ReminderSent", "INTEGER DEFAULT 0")
 
     cur.execute("""
     CREATE TABLE IF NOT EXISTS EngineerLocations (
