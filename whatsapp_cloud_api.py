@@ -8,15 +8,14 @@ def send_whatsapp_raw(mobile: str, message_text: str) -> tuple[bool, str]:
     try:
         instance_id = str(st.secrets.get("GREEN_INSTANCE_ID", "710722841761")).strip()
         token = str(st.secrets.get("GREEN_API_TOKEN", "")).strip()
-        api_url = str(st.secrets.get("GREEN_API_URL", "")).strip().rstrip("/")
+        api_url = str(st.secrets.get("GREEN_API_URL", "https://greenapi.com")).strip().rstrip("/")
     except Exception:
         instance_id = os.getenv("GREEN_INSTANCE_ID", "710722841761").strip()
         token = os.getenv("GREEN_API_TOKEN", "").strip()
-        api_url = os.getenv("GREEN_API_URL", "").strip().rstrip("/")
+        api_url = os.getenv("GREEN_API_URL", "https://greenapi.com").strip().rstrip("/")
 
-    # Always enforce valid Green-API host (e.g., https://greenapi.com)
-    prefix = instance_id[:4] if len(instance_id) >= 4 else "7107"
-    if not api_url or "https://greenapi.com" not in api_url or api_url.count("http") > 1:
+    if "https://greenapi.com" not in api_url and "https://green-api.com" not in api_url:
+        prefix = instance_id[:4] if len(instance_id) >= 4 else "7107"
         api_url = f"https://{prefix}.https://greenapi.com"
 
     if not token:
