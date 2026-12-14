@@ -5,7 +5,7 @@ import streamlit as st
 from turso_bridge import pull_turso_once, turso_pipeline
 
 DB_PATH = "ishan_workflow.db"
-WRITE_PREFIXES = ("INSERT", "UPDATE", "DELETE", "REPLACE", "ALTER", "CREATE", "DROP")
+WRITE_PREFIXES = ("INSERT", "UPDATE", "DELETE", "REPLACE", "CREATE", "DROP")
 
 def hash_password(pw: str) -> str:
     return hashlib.sha256(pw.strip().encode("utf-8")).hexdigest()
@@ -54,7 +54,7 @@ class FastTursoConnection:
                 res = turso_pipeline(stmts)
                 if res and "results" in res:
                     for item in res["results"]:
-                        if item.get("type") == "error" and "duplicate column" not in item.get("error", {}).get("message", "").lower() and "already exists" not in item.get("error", {}).get("message", "").lower():
+                        if item.get("type") == "error" and "duplicate" not in str(item).lower() and "already exists" not in str(item).lower():
                             st.warning(f"Turso Cloud Sync Warning: {item.get('error', {}).get('message', 'Write error')}")
             except Exception as e:
                 st.warning(f"Turso Cloud Sync Warning: {e}")
