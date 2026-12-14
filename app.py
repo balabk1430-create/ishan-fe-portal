@@ -253,7 +253,7 @@ if not _can_use_desktop:
 fe_lat = None
 fe_lon = None
 has_valid_gps = False
-if is_fe:
+if is_fe and st.session_state.get("nav_screen", "Punch In / Visit & Punch Out") == "Punch In / Visit & Punch Out":
     _av_check = conn.execute("SELECT 1 FROM ActiveVisits WHERE EmployeeID = ?", (emp_id,)).fetchone()
     if _av_check:
         # Track continuously every 30s ONLY during active visit (middle time)
@@ -363,7 +363,7 @@ if st.sidebar.button("🚪 Logout", width="stretch"):
     st.rerun()
 
 if _is_mobile_device:
-    _picked_mobile_nav = st.selectbox("📱 Menu", menu, index=menu.index(st.session_state.nav_screen), key="mobile_top_nav")
+    _picked_mobile_nav = st.selectbox("📱 Switch Screen", menu, index=menu.index(st.session_state.nav_screen), key="mobile_top_nav")
     if _picked_mobile_nav != st.session_state.nav_screen:
         st.session_state.nav_screen = _picked_mobile_nav
         st.rerun()
@@ -914,7 +914,7 @@ elif screen == "Attendance, Hours & Leave":
 elif screen in ["Employee Details (Zone View)", "Employee & Role Master"]:
     st.title("Employee & Role Master" if can_edit_staff else f"Employee Details ({user_zone} Zone — View Only)")
     emp_df = scope_df(pd.read_sql("SELECT * FROM EngineerMasters", conn))
-    st.dataframe(emp_df.drop(columns=["PasswordHash", "PhotoPath"], errors="ignore"), width="stretch", hide_index=True)
+    st.dataframe(emp_df.drop(columns=(["PasswordHash", "PhotoPath"] if can_edit_staff else ["PasswordHash", "PhotoPath", "PlainPassword"]), errors="ignore"), width="stretch", hide_index=True)
 
     if can_edit_staff:
         st.divider()

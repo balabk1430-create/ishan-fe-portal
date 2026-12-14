@@ -1,2 +1,6 @@
 
 .streamlit/secrets.toml
+
+venv/
+*.bak
+__pycache__/
