@@ -936,7 +936,7 @@ elif screen == "Attendance, Hours & Leave":
 
 elif screen in ["Employee Details (Zone View)", "Employee & Role Master"]:
     st.title("Employee & Role Master" if can_edit_staff else f"Employee Details ({user_zone} Zone — View Only)")
-    emp_df = scope_df(pd.read_sql("SELECT * FROM EngineerMasters", conn))
+    emp_df = scope_df(pd.read_sql("SELECT * FROM EngineerMasters", conn)).drop(columns=["PasswordHash", "PlainPassword"], errors="ignore")
     st.dataframe(emp_df.drop(columns=(["PasswordHash", "Password", "PhotoPath", "PhotoBase64"] if can_edit_staff else ["PasswordHash", "Password", "Password", "PhotoPath", "PhotoBase64"]), errors="ignore"), width="stretch", hide_index=True)
 
     if can_edit_staff:
