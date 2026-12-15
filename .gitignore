@@ -4,3 +4,5 @@
 venv/
 *.bak
 __pycache__/
+
+*.db

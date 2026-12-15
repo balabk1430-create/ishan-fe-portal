@@ -1,7 +1,4 @@
-import os
-import sqlite3
-import hashlib
-import streamlit as st
+﻿import os, sqlite3, hashlib, streamlit as st
 from turso_bridge import pull_turso_once, turso_pipeline
 
 DB_PATH = "ishan_workflow.db"
@@ -17,16 +14,16 @@ class FastTursoCursor:
 
     def execute(self, sql: str, params=()):
         res = self._cur.execute(sql, params)
-        first_word = sql.strip().split(None, 1)[0].upper() if sql.strip() else ""
-        if first_word in WRITE_PREFIXES:
+        fw = sql.strip().split(None, 1)[0].upper() if sql.strip() else ""
+        if fw in WRITE_PREFIXES:
             self._pending.append((sql, list(params)))
         return res
 
     def executemany(self, sql: str, seq_of_params):
         seq_list = list(seq_of_params)
         res = self._cur.executemany(sql, seq_list)
-        first_word = sql.strip().split(None, 1)[0].upper() if sql.strip() else ""
-        if first_word in WRITE_PREFIXES:
+        fw = sql.strip().split(None, 1)[0].upper() if sql.strip() else ""
+        if fw in WRITE_PREFIXES:
             for p in seq_list:
                 self._pending.append((sql, list(p)))
         return res
@@ -46,18 +43,17 @@ class FastTursoConnection:
         return self.cursor().execute(sql, params)
 
     def commit(self):
-        self._conn.commit()
         if self._pending:
             stmts = list(self._pending)
             self._pending.clear()
-            try:
-                res = turso_pipeline(stmts)
-                if res and "results" in res:
-                    for item in res["results"]:
-                        if item.get("type") == "error" and "duplicate" not in str(item).lower() and "already exists" not in str(item).lower():
-                            st.warning(f"Turso Cloud Sync Warning: {item.get('error', {}).get('message', 'Write error')}")
-            except Exception as e:
-                st.warning(f"Turso Cloud Sync Warning: {e}")
+            res = turso_pipeline(stmts)
+            if res and "results" in res:
+                for item in res["results"]:
+                    if item.get("type") == "error":
+                        msg = item.get("error", {}).get("message", "")
+                        if "duplicate" not in msg.lower() and "already exists" not in msg.lower():
+                            st.error(f"Turso Save Error: {msg}")
+        self._conn.commit()
 
     def __getattr__(self, name):
         return getattr(self._conn, name)
@@ -78,44 +74,42 @@ def init_database():
     conn = get_connection()
     cur = conn.cursor()
 
-    cur.execute("""
-    CREATE TABLE IF NOT EXISTS EngineerMasters (
+    cur.execute("""CREATE TABLE IF NOT EXISTS EngineerMasters (
         EmployeeID TEXT PRIMARY KEY, EngineerName TEXT NOT NULL, MobileNumber TEXT,
-        EmailID TEXT UNIQUE NOT NULL, Password TEXT DEFAULT 'Ishan@2026', PhotoPath TEXT, Zone TEXT,
-        City TEXT, Branch TEXT, Office TEXT, Department TEXT, SubDepartment TEXT,
-        Designation TEXT, TechRole TEXT, UserRole TEXT DEFAULT 'Field Engineer',
-        Status TEXT DEFAULT 'Available', Active INTEGER DEFAULT 1
+        EmailID TEXT UNIQUE NOT NULL, Password TEXT DEFAULT 'Ishan@2026', PhotoPath TEXT,
+        PhotoBase64 TEXT DEFAULT '', Zone TEXT, City TEXT, Branch TEXT, Office TEXT,
+        Department TEXT, SubDepartment TEXT, Designation TEXT, TechRole TEXT,
+        UserRole TEXT DEFAULT 'Field Engineer', Status TEXT DEFAULT 'Available', Active INTEGER DEFAULT 1
     )""")
     _ensure_column(cur, "EngineerMasters", "PhotoPath", "TEXT")
+    _ensure_column(cur, "EngineerMasters", "PhotoBase64", "TEXT DEFAULT ''")
     _ensure_column(cur, "EngineerMasters", "Password", "TEXT DEFAULT 'Ishan@2026'")
 
-    cur.execute("""
-    CREATE TABLE IF NOT EXISTS ActiveVisits (
+    cur.execute("""CREATE TABLE IF NOT EXISTS ActiveVisits (
         EmployeeID TEXT PRIMARY KEY, EngineerName TEXT, Zone TEXT, City TEXT,
         TaskID INTEGER, PunchInTime TEXT, Latitude REAL, Longitude REAL, Status TEXT DEFAULT 'Active'
     )""")
     _ensure_column(cur, "ActiveVisits", "TaskID", "INTEGER")
 
-    cur.execute("""
-    CREATE TABLE IF NOT EXISTS ProductivityTrackers (
+    cur.execute("""CREATE TABLE IF NOT EXISTS ProductivityTrackers (
         id INTEGER PRIMARY KEY AUTOINCREMENT, VisitDate TEXT, EngineerName TEXT,
         EmployeeID TEXT, Zone TEXT, City TEXT, ActivityType TEXT, CustomerName TEXT,
         TicketNumber TEXT, ServiceID TEXT, Address TEXT, CustomerLatLong TEXT,
         BTSEndLatLong TEXT, WorkDone TEXT, Status TEXT, RescheduleDate TEXT,
-        Latitude REAL, Longitude REAL, PhotoURL TEXT, VisitStartTime TEXT, VisitEndTime TEXT
+        Latitude REAL, Longitude REAL, PhotoURL TEXT, PhotoBase64 TEXT,
+        VisitStartTime TEXT, CustomerReachedTime TEXT, TravelDuration TEXT,
+        TravelKm REAL, VisitEndTime TEXT, WorkDuration TEXT, TeamMembers TEXT
     )""")
-    for c in ["Address", "CustomerLatLong", "BTSEndLatLong", "RescheduleDate", "TeamMembers"]:
+    for c in ["Address", "CustomerLatLong", "BTSEndLatLong", "RescheduleDate", "TeamMembers", "PhotoBase64", "CustomerReachedTime", "TravelDuration", "WorkDuration"]:
         _ensure_column(cur, "ProductivityTrackers", c, "TEXT")
 
-    cur.execute("""
-    CREATE TABLE IF NOT EXISTS CanceledPlans (
+    cur.execute("""CREATE TABLE IF NOT EXISTS CanceledPlans (
         id INTEGER PRIMARY KEY AUTOINCREMENT, CancelDate TEXT, CancelTime TEXT,
         EmployeeID TEXT, EngineerName TEXT, Zone TEXT, City TEXT, TaskID INTEGER,
         CustomerName TEXT, TicketNumber TEXT, CancelReason TEXT, Latitude REAL, Longitude REAL
     )""")
 
-    cur.execute("""
-    CREATE TABLE IF NOT EXISTS AssignedTasks (
+    cur.execute("""CREATE TABLE IF NOT EXISTS AssignedTasks (
         id INTEGER PRIMARY KEY AUTOINCREMENT, CreatedDate TEXT, CreatedTime TEXT,
         AssignedByEmail TEXT, AssignedByName TEXT, AssignedByRole TEXT,
         EmployeeID TEXT, EngineerName TEXT, Zone TEXT, City TEXT, ActivityType TEXT,
@@ -128,21 +122,18 @@ def init_database():
         _ensure_column(cur, "AssignedTasks", c, "TEXT")
     _ensure_column(cur, "AssignedTasks", "ReminderSent", "INTEGER DEFAULT 0")
 
-    cur.execute("""
-    CREATE TABLE IF NOT EXISTS EngineerLocations (
+    cur.execute("""CREATE TABLE IF NOT EXISTS EngineerLocations (
         EmployeeID TEXT PRIMARY KEY, EngineerName TEXT, Zone TEXT, City TEXT,
         Latitude REAL, Longitude REAL, VisitStatus TEXT, LastUpdated TEXT
     )""")
     _ensure_column(cur, "EngineerLocations", "VisitStatus", "TEXT")
 
-    cur.execute("""
-    CREATE TABLE IF NOT EXISTS LocationHistory (
+    cur.execute("""CREATE TABLE IF NOT EXISTS LocationHistory (
         id INTEGER PRIMARY KEY AUTOINCREMENT, EmployeeID TEXT, EngineerName TEXT,
         Zone TEXT, Latitude REAL, Longitude REAL, RecordedAt TEXT
     )""")
 
-    cur.execute("""
-    CREATE TABLE IF NOT EXISTS DailyAttendance (
+    cur.execute("""CREATE TABLE IF NOT EXISTS DailyAttendance (
         AttendanceDate TEXT, EmployeeID TEXT, EngineerName TEXT, Zone TEXT, City TEXT,
         PunchInTime TEXT, PunchOutTime TEXT, WorkingHours TEXT, AttendanceStatus TEXT,
         LeaveType TEXT, LeaveReason TEXT, PRIMARY KEY (AttendanceDate, EmployeeID)
@@ -150,10 +141,9 @@ def init_database():
     for c in ["PunchOutTime", "WorkingHours", "LeaveType", "LeaveReason"]:
         _ensure_column(cur, "DailyAttendance", c, "TEXT")
 
-    cur.execute("""
-    INSERT OR IGNORE INTO EngineerMasters
-    (EmployeeID, EngineerName, MobileNumber, EmailID, Password, PhotoPath, Zone, City, Branch, Office, Department, SubDepartment, Designation, TechRole, UserRole, Status, Active)
-    VALUES ('11006', 'Balakumaran M', '', 'm.balakumaran@ishantechnologies.com', 'Ishan@2026', '', 'All', 'Bengaluru', 'HQ', 'Corporate', 'Operations', 'Management', 'Admin', 'Admin', 'Admin', 'Available', 1)
+    cur.execute("""INSERT OR IGNORE INTO EngineerMasters
+        (EmployeeID, EngineerName, MobileNumber, EmailID, Password, PhotoPath, Zone, City, Branch, Office, Department, SubDepartment, Designation, TechRole, UserRole, Status, Active)
+        VALUES ('11006', 'Balakumaran M', '', 'm.balakumaran@ishantechnologies.com', 'Ishan@2026', '', 'All', 'Bengaluru', 'HQ', 'Corporate', 'Operations', 'Management', 'Admin', 'Admin', 'Admin', 'Available', 1)
     """)
 
     conn.commit()
