@@ -949,35 +949,30 @@ elif screen in ["Employee Details (Zone View)", "Employee & Role Master"]:
                 e_id = st.text_input("Employee ID *", value=rec["EmployeeID"] if rec is not None else "", disabled=(rec is not None))
                 e_name = st.text_input("Full Name *", value=rec["EngineerName"] if rec is not None else "")
                 e_email = st.text_input("Work Email *", value=rec["EmailID"] if rec is not None else "")
-                e_mob = st.text_input("Mobile", value=rec["MobileNumber"] or "" if rec is not None else "")
+                e_mob = st.text_input("Mobile", value=(rec["MobileNumber"] or "") if rec is not None else "")
+                e_br = st.text_input("Branch", value=(rec["Branch"] or "") if (rec is not None and "Branch" in rec.keys()) else "")
+                e_of = st.text_input("Office", value=(rec["Office"] or "") if (rec is not None and "Office" in rec.keys()) else "")
+                e_dp = st.text_input("Department", value=(rec["Department"] or "") if (rec is not None and "Department" in rec.keys()) else "")
             with c2:
-                all_z = ZONES + ["All"]
-                e_zone = st.selectbox("Zone *", all_z, index=all_z.index(rec["Zone"]) if rec is not None and rec["Zone"] in all_z else 0)
-                e_city = st.text_input("City", value=rec["City"] or "" if rec is not None else "")
-                r_opts = ["Field Engineer", "TL", "Manager", "GM", "Executive", "Admin"]
-                e_role = st.selectbox("Role *", r_opts, index=r_opts.index(rec["UserRole"]) if rec is not None and rec["UserRole"] in r_opts else 0)
+                e_zone = st.selectbox("Zone *", ZONES + ["All"], index=(ZONES + ["All"]).index(rec["Zone"]) if (rec is not None and rec["Zone"] in ZONES + ["All"]) else 0)
+                e_city = st.text_input("City", value=(rec["City"] or "") if rec is not None else "")
+                e_role = st.selectbox("Role *", ROLES, index=ROLES.index(rec["UserRole"]) if (rec is not None and rec["UserRole"] in ROLES) else 0)
+                e_sd = st.text_input("SubDepartment", value=(rec["SubDepartment"] or "") if (rec is not None and "SubDepartment" in rec.keys()) else "")
+                e_dg = st.text_input("Designation", value=(rec["Designation"] or "") if (rec is not None and "Designation" in rec.keys()) else "")
                 e_pw = st.text_input("Reset Password (optional)", type="password")
                 e_act = st.checkbox("Active", value=bool(rec["Active"]) if rec is not None else True)
-
             if st.form_submit_button("Save Staff", type="primary"):
-                single_pw = e_pw.strip() if e_pw.strip() else ((str(rec["Password"]).strip() if "Password" in rec.keys() and str(rec["Password"] or "").strip() else "Ishan@2026") if rec is not None else "Ishan@2026")
-                pwh = hash_password(e_pw.strip()) if e_pw.strip() else (rec["PasswordHash"] if rec is not None else hash_password("Ishan@2026"))
-                old_pp = (rec["PhotoPath"] if rec is not None and "PhotoPath" in rec.keys() else "") or ""
-                old_pb = (rec["PhotoBase64"] if rec is not None and "PhotoBase64" in rec.keys() else "") or ""
-                _old_br = rec["Branch"] if (rec is not None and "Branch" in rec.keys() and rec["Branch"]) else ""
-                _old_of = rec["Office"] if (rec is not None and "Office" in rec.keys() and rec["Office"]) else ""
-                _old_dp = rec["Department"] if (rec is not None and "Department" in rec.keys() and rec["Department"]) else ""
-                _old_sd = rec["SubDepartment"] if (rec is not None and "SubDepartment" in rec.keys() and rec["SubDepartment"]) else ""
-                _old_dg = rec["Designation"] if (rec is not None and "Designation" in rec.keys() and rec["Designation"]) else ""
-                _old_st = rec["Status"] if (rec is not None and "Status" in rec.keys() and rec["Status"]) else "Available"
-                conn.execute("INSERT OR REPLACE INTO EngineerMasters (EmployeeID, EngineerName, MobileNumber, EmailID, Password, PhotoPath, PhotoBase64, Zone, City, Branch, Office, Department, SubDepartment, Designation, TechRole, UserRole, Status, Active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (e_id.strip(), e_name.strip(), e_mob.strip(), e_email.strip().lower(), single_pw, old_pp, old_pb, e_zone, e_city.strip(), _old_br, _old_of, _old_dp, _old_sd, _old_dg, e_role, e_role, _old_st, int(e_act)))
-                conn.commit()
-                st.success("Saved!")
-                st.rerun()
-
-        if role == "Admin":
-            st.divider()
-            st.subheader("🔐 Employee Login Credentials (Admin Only)")
+                if not e_id.strip() or not e_name.strip() or not e_email.strip():
+                    st.error("Employee ID, Name, and Email are required.")
+                else:
+                    single_pw = e_pw.strip() if e_pw.strip() else ((str(rec["Password"]).strip() if (rec is not None and "Password" in rec.keys() and str(rec["Password"] or "").strip()) else "Ishan@2026"))
+                    old_pp = (rec["PhotoPath"] or "") if (rec is not None and "PhotoPath" in rec.keys()) else ""
+                    old_pb = (rec["PhotoBase64"] or "") if (rec is not None and "PhotoBase64" in rec.keys()) else ""
+                    old_st = (rec["Status"] or "Available") if (rec is not None and "Status" in rec.keys()) else "Available"
+                    conn.execute("INSERT OR REPLACE INTO EngineerMasters (EmployeeID, EngineerName, MobileNumber, EmailID, Password, PhotoPath, PhotoBase64, Zone, City, Branch, Office, Department, SubDepartment, Designation, TechRole, UserRole, Status, Active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (e_id.strip(), e_name.strip(), e_mob.strip(), e_email.strip().lower(), single_pw, old_pp, old_pb, e_zone, e_city.strip(), e_br.strip(), e_of.strip(), e_dp.strip(), e_sd.strip(), e_dg.strip(), e_role, e_role, old_st, int(e_act)))
+                    conn.commit()
+                    st.success(f"Saved {e_name} ({e_id})!")
+                    st.rerun()
             pw_df = pd.read_sql("SELECT EmployeeID, EngineerName, UserRole, Zone, City, EmailID, COALESCE(NULLIF(Password, ''), 'Ishan@2026 (Default)') AS Password, Active FROM EngineerMasters ORDER BY EmployeeID", conn)
             st.dataframe(pw_df, width="stretch", hide_index=True)
 
