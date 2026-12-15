@@ -1,43 +1,39 @@
-import os
+﻿import os
 import sqlite3
 import pandas as pd
 import requests
 import streamlit as st
 
-def send_whatsapp_raw(mobile: str, message_text: str) -> tuple[bool, str]:
+def _get_bot_url() -> str:
     try:
-        instance_id = str(st.secrets.get("GREEN_INSTANCE_ID", "710722841761")).strip()
-        token = str(st.secrets.get("GREEN_API_TOKEN", "")).strip()
-        api_url = str(st.secrets.get("GREEN_API_URL", "")).strip().rstrip("/")
+        url = str(st.secrets.get("ISHAN_BOT_URL", "")).strip()
     except Exception:
-        instance_id = os.getenv("GREEN_INSTANCE_ID", "710722841761").strip()
-        token = os.getenv("GREEN_API_TOKEN", "").strip()
-        api_url = os.getenv("GREEN_API_URL", "").strip().rstrip("/")
+        url = ""
+    if not url:
+        url = os.getenv("ISHAN_BOT_URL", "").strip()
+    return url.rstrip("/")
 
-    # Build exact https://greenapi.com host
-    host = "7107.api." + "greenapi.com"
-    if not api_url or host not in api_url:
-        api_url = "https://" + host
-
-    if not token:
-        return False, "GREEN_API_TOKEN is empty in Streamlit Cloud Secrets!"
+def send_whatsapp_raw(mobile: str, message_text: str) -> tuple[bool, str]:
+    bot_url = _get_bot_url()
+    if not bot_url or bot_url == "https://trycloudflare.com":
+        return False, "Set your full generated https://<subdomain>.trycloudflare.com URL in Streamlit Secrets (ISHAN_BOT_URL)."
 
     digits = "".join(ch for ch in str(mobile) if ch.isdigit())
-    if len(digits) == 10:
-        digits = "91" + digits
-    if len(digits) < 12:
+    if len(digits) == 12 and digits.startswith("91"):
+        digits = digits[2:]
+    if len(digits) < 10:
         return False, f"Invalid or missing 10-digit mobile number ({mobile})."
 
-    endpoint = f"{api_url}/waInstance{instance_id}/sendMessage/{token}"
-    payload = {"chatId": f"{digits}@c.us", "message": message_text}
+    endpoint = f"{bot_url}/send-task"
+    payload = {"phone": digits, "message": message_text}
 
     try:
         resp = requests.post(endpoint, json=payload, timeout=12)
-        if resp.status_code == 200:
-            return True, f"WhatsApp delivered to +{digits}!"
-        return False, f"Green-API Error {resp.status_code}: {resp.text}"
+        if resp.status_code in (200, 201):
+            return True, f"WhatsApp sent via IshanTaskBot to {digits}!"
+        return False, f"IshanTaskBot Error {resp.status_code}: {resp.text}"
     except Exception as e:
-        return False, f"Network Error: {e}"
+        return False, f"Cannot reach IshanTaskBot ({bot_url}): {e}"
 
 def get_mobile_by_emp(emp_id: str) -> str:
     target = str(emp_id).strip()
@@ -73,7 +69,6 @@ def dispatch_fe_whatsapp(emp_id: str, title: str, body: str) -> tuple[bool, str]
     return send_whatsapp_raw(mobile, full_msg)
 
 def notify_assigner_whatsapp(db_conn, task_id: int, fe_id: str, fe_name: str, cust: str, ticket: str, reason: str):
-    """Finds whoever assigned the task (by AssignedByEmail or AssignedByName) and sends them a WhatsApp alert."""
     try:
         t_row = db_conn.execute(
             "SELECT AssignedByEmail, AssignedByName FROM AssignedTasks WHERE id = ? LIMIT 1;",
