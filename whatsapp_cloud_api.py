@@ -5,7 +5,16 @@ import requests
 import streamlit as st
 
 def _get_bot_url() -> str:
-    # 1. Check live DB AppSettings first (updates instantly without rebooting Streamlit!)
+    # 1. Fetch live ISHAN_BOT_URL directly from Turso Cloud so bot PC restarts auto-sync instantly
+    try:
+        from turso_bridge import turso_pipeline
+        res = turso_pipeline(["SELECT SettingValue FROM AppSettings WHERE SettingKey='ISHAN_BOT_URL' LIMIT 1;"])
+        if res:
+            rows = res["results"][0]["response"]["result"]["rows"]
+            if rows and rows[0][0].get("value"):
+                return str(rows[0][0]["value"]).strip().rstrip("/")
+    except Exception:
+        pass
     if os.path.exists("ishan_workflow.db"):
         try:
             conn = sqlite3.connect("ishan_workflow.db")
