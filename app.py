@@ -956,7 +956,8 @@ elif screen in ["Employee Details (Zone View)", "Employee & Role Master"]:
             with c2:
                 e_zone = st.selectbox("Zone *", ZONES + ["All"], index=(ZONES + ["All"]).index(rec["Zone"]) if (rec is not None and rec["Zone"] in ZONES + ["All"]) else 0)
                 e_city = st.text_input("City", value=(rec["City"] or "") if rec is not None else "")
-                e_role = st.selectbox("Role *", ROLES, index=ROLES.index(rec["UserRole"]) if (rec is not None and rec["UserRole"] in ROLES) else 0)
+                _role_opts = ["Field Engineer", "TL", "Manager", "GM", "Executive", "Admin"]
+                e_role = st.selectbox("Role *", _role_opts, index=_role_opts.index(rec["UserRole"]) if (rec is not None and rec["UserRole"] in _role_opts) else 0)
                 e_sd = st.text_input("SubDepartment", value=(rec["SubDepartment"] or "") if (rec is not None and "SubDepartment" in rec.keys()) else "")
                 e_dg = st.text_input("Designation", value=(rec["Designation"] or "") if (rec is not None and "Designation" in rec.keys()) else "")
                 e_pw = st.text_input("Reset Password (optional)", type="password")
