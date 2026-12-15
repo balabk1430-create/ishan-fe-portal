@@ -735,20 +735,82 @@ elif screen == "Live Map & GPS Tracking":
         loc_df = loc_df[loc_df["Zone"].isin(z_pick)]
 
     if not loc_df.empty:
-        color_map = dict(Karnataka=(215, 25, 32, 230), **{"AP/Telangana": (0, 180, 216, 230), "TN/Kerala": (16, 185, 129, 230)})
-        loc_df["color"] = loc_df["Zone"].map(lambda z: list(color_map.get(z, (234, 179, 8, 220))))
+        @st.cache_data(ttl=3600, show_spinner=False)
+        def _rev_geo_street(lat_r, lon_r):
+            try:
+                import requests as _rq
+                r = _rq.get(
+                    "https://openstreetmap.org",
+                    params={"format": "jsonv2", "lat": lat_r, "lon": lon_r, "zoom": 17},
+                    headers={"User-Agent": "IshanFEPortal/1.0"},
+                    timeout=3
+                )
+                if r.status_code == 200:
+                    data = r.json()
+                    addr = data.get("address", {})
+                    road = addr.get("road") or addr.get("suburb") or addr.get("neighbourhood") or addr.get("village") or addr.get("town") or ""
+                    city_p = addr.get("city") or addr.get("state_district") or ""
+                    if road and city_p and road.lower() != city_p.lower():
+                        return f"{road}, {city_p}"
+                    return road or data.get("display_name", "")[:60]
+            except Exception:
+                pass
+            return ""
+
+        _city_fallback = {
+            "bengaluru": (12.9716, 77.5946), "bangalore": (12.9716, 77.5946),
+            "haveri": (14.7951, 75.3991), "hubli": (15.3647, 75.1240), "mysuru": (12.2958, 76.6394),
+            "mangaluru": (12.9141, 74.8560), "belagavi": (15.8497, 74.4977),
+            "hyderabad": (17.3850, 78.4867), "vijayawada": (16.5062, 80.6480), "visakhapatnam": (17.6868, 83.2185),
+            "chennai": (13.0827, 80.2707), "coimbatore": (11.0168, 76.9558), "kochi": (9.9312, 76.2673)
+        }
+        _zone_fallback = {"Karnataka": (13.5, 76.5), "AP/Telangana": (16.8, 79.5), "TN/Kerala": (11.1, 78.2)}
+
+        _plot_lats, _plot_lons, _gps_notes, _streets = [], [], [], []
+        for _, _r in loc_df.iterrows():
+            _la, _lo = _r.get("Latitude"), _r.get("Longitude")
+            _ct = str(_r.get("City") or "").strip().lower()
+            _zn = str(_r.get("Zone") or "").strip()
+            if pd.notna(_la) and pd.notna(_lo) and _la is not None and _lo is not None:
+                _pla, _plo = float(_la), float(_lo)
+                _gps_notes.append("Live GPS")
+                _st_name = _rev_geo_street(round(_pla, 4), round(_plo, 4)) or str(_r.get("City") or _zn)
+            else:
+                _pla, _plo = _city_fallback.get(_ct, _zone_fallback.get(_zn, (13.5, 77.5)))
+                _gps_notes.append("City Approx (GPS Off)")
+                _st_name = f"{_r.get('City') or _zn} (GPS Off)"
+            _plot_lats.append(_pla)
+            _plot_lons.append(_plo)
+            _streets.append(_st_name)
+
+        loc_df["PlotLat"] = _plot_lats
+        loc_df["PlotLon"] = _plot_lons
+        loc_df["GPSMode"] = _gps_notes
+        loc_df["StreetLocation"] = _streets
+
+        color_map = dict(Karnataka=(220, 38, 38, 240), **{"AP/Telangana": (2, 132, 199, 240), "TN/Kerala": (5, 150, 105, 240)})
+        loc_df["color"] = loc_df["Zone"].map(lambda z: list(color_map.get(z, (217, 119, 6, 240))))
         loc_df["label"] = loc_df["EngineerName"] + " (" + loc_df["EmployeeID"] + ")"
 
-        view = pdk.ViewState(latitude=float(loc_df["Latitude"].mean()), longitude=float(loc_df["Longitude"].mean()), zoom=5.2)
-        pins = pdk.Layer("ScatterplotLayer", data=loc_df, get_position="[Longitude, Latitude]", get_fill_color="color", get_radius=120, radius_min_pixels=6, radius_max_pixels=12, pickable=True)
-        labels = pdk.Layer("TextLayer", data=loc_df, get_position="[Longitude, Latitude]", get_text="label", get_size=14, get_color=[255, 255, 255], get_pixel_offset=[0, -18])
+        _zoom_lvl = 11 if len(loc_df) == 1 else 6.2
+        view = pdk.ViewState(latitude=float(loc_df["PlotLat"].mean()), longitude=float(loc_df["PlotLon"].mean()), zoom=_zoom_lvl)
+        osm_tiles = pdk.Layer(
+            "TileLayer",
+            data="https://openstreetmap.org{z}/{x}/{y}.png",
+            min_zoom=0,
+            max_zoom=19,
+            tile_size=256,
+        )
+        pins = pdk.Layer("ScatterplotLayer", data=loc_df, get_position="[PlotLon, PlotLat]", get_fill_color="color", get_line_color=[255, 255, 255], line_width_min_pixels=2, stroked=True, get_radius=120, radius_min_pixels=8, radius_max_pixels=14, pickable=True)
+        labels = pdk.Layer("TextLayer", data=loc_df, get_position="[PlotLon, PlotLat]", get_text="label", get_size=13, get_color=[15, 23, 42], get_background_color=[255, 255, 255, 220], background=True, get_pixel_offset=[0, -20])
 
         st.pydeck_chart(pdk.Deck(
-            layers=[pins, labels],
+            map_style=None,
+            layers=[osm_tiles, pins, labels],
             initial_view_state=view,
-            tooltip={"text": "{EngineerName} ({EmployeeID})\nZone: {Zone} | City: {City}\nStatus: {VisitStatus}\nLat: {Latitude}, Lon: {Longitude}\nUpdated: {LastUpdated}"},
+            tooltip={"text": "{EngineerName} ({EmployeeID})\nZone: {Zone} | City: {City}\nStreet / Area: {StreetLocation}\nStatus: {VisitStatus} ({GPSMode})\nLat: {PlotLat}, Lon: {PlotLon}\nUpdated: {LastUpdated}"},
         ))
-        st.dataframe(loc_df.drop(columns=["color", "label"]), width="stretch", hide_index=True)
+        st.dataframe(loc_df.drop(columns=["color", "label", "PlotLat", "PlotLon"], errors="ignore"), width="stretch", hide_index=True)
     else:
         st.info("No active Field Engineers currently punched in (GPS stops automatically upon Punch Out).")
 
