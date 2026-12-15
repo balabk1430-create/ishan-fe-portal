@@ -816,6 +816,22 @@ elif screen == "Live Map & GPS Tracking":
 
 elif screen == "Assign Tasks & Notifications":
     st.title("Assign Field Tasks & Live Status Sheet")
+    conn.execute("CREATE TABLE IF NOT EXISTS AppSettings (SettingKey TEXT PRIMARY KEY, SettingValue TEXT)")
+    if can_edit_staff:
+        with st.expander("🤖 WhatsApp Bot Tunnel URL Settings (No Reboot Needed)", expanded=False):
+            _cur_bot_row = conn.execute("SELECT SettingValue FROM AppSettings WHERE SettingKey='ISHAN_BOT_URL'").fetchone()
+            _cur_bot_val = _cur_bot_row[0] if _cur_bot_row else ""
+            _bc1, _bc2 = st.columns([4, 1])
+            with _bc1:
+                _new_bot_url = st.text_input("Active Cloudflare Tunnel URL (from Bot PC)", value=_cur_bot_val, placeholder="https://trycloudflare.com", key="bot_tunnel_expander")
+            with _bc2:
+                st.write("")
+                st.write("")
+                if st.button("Save Bot URL", type="primary", key="save_bot_url_btn"):
+                    conn.execute("INSERT OR REPLACE INTO AppSettings (SettingKey, SettingValue) VALUES ('ISHAN_BOT_URL', ?)", (_new_bot_url.strip(),))
+                    conn.commit()
+                    st.success("Bot Tunnel URL updated in Turso Cloud!")
+                    st.rerun()
     if "last_wa_status" in st.session_state:
         _wa_ok, _wa_msg = st.session_state.pop("last_wa_status")
         if _wa_ok:

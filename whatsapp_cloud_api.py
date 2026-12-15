@@ -5,6 +5,17 @@ import requests
 import streamlit as st
 
 def _get_bot_url() -> str:
+    # 1. Check live DB AppSettings first (updates instantly without rebooting Streamlit!)
+    if os.path.exists("ishan_workflow.db"):
+        try:
+            conn = sqlite3.connect("ishan_workflow.db")
+            row = conn.execute("SELECT SettingValue FROM AppSettings WHERE SettingKey='ISHAN_BOT_URL' LIMIT 1;").fetchone()
+            conn.close()
+            if row and row[0] and str(row[0]).strip():
+                return str(row[0]).strip().rstrip("/")
+        except Exception:
+            pass
+    # 2. Fallback to Streamlit Secrets / env
     try:
         url = str(st.secrets.get("ISHAN_BOT_URL", "")).strip()
     except Exception:
@@ -15,8 +26,8 @@ def _get_bot_url() -> str:
 
 def send_whatsapp_raw(mobile: str, message_text: str) -> tuple[bool, str]:
     bot_url = _get_bot_url()
-    if not bot_url or bot_url == "https://trycloudflare.com":
-        return False, "Set your full generated https://<subdomain>.trycloudflare.com URL in Streamlit Secrets (ISHAN_BOT_URL)."
+    if not bot_url or "trycloudflare.com" in bot_url and len(bot_url) < 28:
+        return False, "Paste your active https://<subdomain>.trycloudflare.com URL into the Bot Tunnel URL box below."
 
     digits = "".join(ch for ch in str(mobile) if ch.isdigit())
     if len(digits) == 12 and digits.startswith("91"):
