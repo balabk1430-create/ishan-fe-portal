@@ -964,7 +964,13 @@ elif screen in ["Employee Details (Zone View)", "Employee & Role Master"]:
                 pwh = hash_password(e_pw.strip()) if e_pw.strip() else (rec["PasswordHash"] if rec is not None else hash_password("Ishan@2026"))
                 old_pp = (rec["PhotoPath"] if rec is not None and "PhotoPath" in rec.keys() else "") or ""
                 old_pb = (rec["PhotoBase64"] if rec is not None and "PhotoBase64" in rec.keys() else "") or ""
-                conn.execute("INSERT OR REPLACE INTO EngineerMasters (EmployeeID, EngineerName, MobileNumber, EmailID, Password, PhotoPath, PhotoBase64, Zone, City, TechRole, UserRole, Status, Active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Available', ?)", (e_id.strip(), e_name.strip(), e_mob.strip(), e_email.strip().lower(), single_pw, old_pp, old_pb, e_zone, e_city.strip(), e_role, e_role, int(e_act)))
+                _old_br = rec["Branch"] if (rec is not None and "Branch" in rec.keys() and rec["Branch"]) else ""
+                _old_of = rec["Office"] if (rec is not None and "Office" in rec.keys() and rec["Office"]) else ""
+                _old_dp = rec["Department"] if (rec is not None and "Department" in rec.keys() and rec["Department"]) else ""
+                _old_sd = rec["SubDepartment"] if (rec is not None and "SubDepartment" in rec.keys() and rec["SubDepartment"]) else ""
+                _old_dg = rec["Designation"] if (rec is not None and "Designation" in rec.keys() and rec["Designation"]) else ""
+                _old_st = rec["Status"] if (rec is not None and "Status" in rec.keys() and rec["Status"]) else "Available"
+                conn.execute("INSERT OR REPLACE INTO EngineerMasters (EmployeeID, EngineerName, MobileNumber, EmailID, Password, PhotoPath, PhotoBase64, Zone, City, Branch, Office, Department, SubDepartment, Designation, TechRole, UserRole, Status, Active) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (e_id.strip(), e_name.strip(), e_mob.strip(), e_email.strip().lower(), single_pw, old_pp, old_pb, e_zone, e_city.strip(), _old_br, _old_of, _old_dp, _old_sd, _old_dg, e_role, e_role, _old_st, int(e_act)))
                 conn.commit()
                 st.success("Saved!")
                 st.rerun()
