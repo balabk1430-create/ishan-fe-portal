@@ -164,6 +164,7 @@ class MainActivity : AppCompatActivity() {
             ContextCompat.startForegroundService(this@MainActivity, svc)
         }
         @JavascriptInterface
-        fun stopTracking() { stopService(Intent(this@MainActivity, LocationTrackingService::class.java)) }
+        fun stopTracking() { getSharedPreferences("ishan_fe_prefs", Context.MODE_PRIVATE).edit().clear().apply(); stopService(Intent(this@MainActivity, LocationTrackingService::class.java)) }
     }
 }
+

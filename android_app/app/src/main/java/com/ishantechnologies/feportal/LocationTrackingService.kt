@@ -107,10 +107,31 @@ class LocationTrackingService : Service() {
         }
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        val prefs = getSharedPreferences("ishan_fe_prefs", Context.MODE_PRIVATE)
+        val empId = prefs.getString("empId", "") ?: ""
+        if (empId.isNotEmpty()) {
+            val restartIntent = Intent(applicationContext, LocationTrackingService::class.java).apply {
+                putExtra("empId", empId)
+                putExtra("empName", prefs.getString("empName", "") ?: "")
+                putExtra("zone", prefs.getString("zone", "") ?: "")
+                putExtra("city", prefs.getString("city", "") ?: "")
+            }
+            val pending = PendingIntent.getService(
+                applicationContext, 1005, restartIntent,
+                PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 2000L, pending)
+        }
+        super.onTaskRemoved(rootIntent)
+    }
+    fun clearDutySession() { getSharedPreferences("ishan_fe_prefs", Context.MODE_PRIVATE).edit().clear().apply() }
     override fun onDestroy() {
         if (::locationCallback.isInitialized) fusedClient.removeLocationUpdates(locationCallback)
         super.onDestroy()
     }
     override fun onBind(intent: Intent?): IBinder? = null
 }
+
 
