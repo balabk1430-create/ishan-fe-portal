@@ -23,7 +23,7 @@ import androidx.core.content.ContextCompat
 class MainActivity : AppCompatActivity() {
     private var webView: WebView? = null
     private var fileCb: ValueCallback<Array<Uri>>? = null
-    private val portalUrl = "https://streamlit.app"
+    private val portalUrl = "https://ishan-fe-app-22eghyuoykdu4ugluqvis4.streamlit.app/?native_apk=1"
 
     private val fileChooser = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         fileCb?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res.resultCode, res.data))
