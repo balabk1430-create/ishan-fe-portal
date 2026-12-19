@@ -873,64 +873,6 @@ elif screen == "Live Map & GPS Tracking":
 
         if _gps_off_names:
             st.error("ðŸš¨ **GPS OFF / SIGNAL LOST ALERT:** " + " | ".join(_gps_off_names))
-            # Auto-dispatch WhatsApp warning to Engineer + Zone TL/Manager (max once per 30 mins per FE)
-            conn.execute("CREATE TABLE IF NOT EXISTS AppSettings (SettingKey TEXT PRIMARY KEY, SettingValue TEXT)")
-            _wa_sent_any = False
-            for _idx, _r in loc_df.iterrows():
-                if str(_r.get("VisitStatus") or "").startswith("âš ï¸ GPS OFF"):
-                    _fe_id_a = str(_r.get("EmployeeID") or "").strip()
-                    _fe_nm_a = str(_r.get("EngineerName") or "").strip()
-                    _fe_zn_a = str(_r.get("Zone") or "").strip()
-                    _fe_ct_a = str(_r.get("City") or "").strip()
-                    _akey = f"GPS_ALERT_{_fe_id_a}"
-                    if "_gps_alert_cache" not in st.session_state:
-                        st.session_state["_gps_alert_cache"] = {}
-                    _can_alert = True
-                    _mem_ts = st.session_state["_gps_alert_cache"].get(_akey)
-                    if _mem_ts and (_now_ist_dt - _mem_ts).total_seconds() < 3600:
-                        _can_alert = False
-                    if _can_alert:
-                        try:
-                            from turso_bridge import turso_pipeline as _tp_al, _parse_cell as _pc_al
-                            _ares = _tp_al([("SELECT SettingValue FROM AppSettings WHERE SettingKey = ? LIMIT 1;", [_akey])])
-                            _arows = _ares["results"][0]["response"]["result"]["rows"] if _ares else []
-                            if _arows and _arows[0][0].get("value"):
-                                _last_a = datetime.strptime(str(_arows[0][0]["value"])[:19], "%Y-%m-%d %H:%M:%S")
-                                if (_now_ist_dt - _last_a).total_seconds() < 3600:
-                                    _can_alert = False
-                        except Exception:
-                            pass
-                    if _can_alert and _fe_id_a:
-                        st.session_state["_gps_alert_cache"][_akey] = _now_ist_dt
-                        try:
-                            from turso_bridge import turso_pipeline as _tp_alw
-                            _tp_alw([
-                                "CREATE TABLE IF NOT EXISTS AppSettings (SettingKey TEXT PRIMARY KEY, SettingValue TEXT);",
-                                ("INSERT OR REPLACE INTO AppSettings (SettingKey, SettingValue) VALUES (?, ?);", [_akey, _now_ist_dt.strftime("%Y-%m-%d %H:%M:%S")])
-                            ])
-                        except Exception:
-                            pass
-                        _wa_sent_any = True
-                        from whatsapp_cloud_api import dispatch_fe_whatsapp
-                        # 1. Warn the Field Engineer
-                        dispatch_fe_whatsapp(
-                            _fe_id_a,
-                            "GPS / LOCATION TURNED OFF",
-                            f"Hi {_fe_nm_a}, your duty GPS signal has been OFF for over 5 minutes.\nPlease turn ON your phone Location and keep the Ishan FE app active immediately."
-                        )
-                        # 2. Notify Zone TL / Manager(s) with a saved mobile number
-                        _mgrs = conn.execute(
-                            "SELECT EmployeeID FROM EngineerMasters WHERE Active = 1 AND UserRole IN ('TL', 'Manager') AND (Zone = ? OR Zone = 'All') AND MobileNumber IS NOT NULL AND TRIM(MobileNumber) != ''",
-                            (_fe_zn_a,)
-                        ).fetchall()
-                        for _m in _mgrs:
-                            dispatch_fe_whatsapp(
-                                str(_m[0]).strip(),
-                                "FE GPS OFF ALERT",
-                                f"Engineer: {_fe_nm_a} ({_fe_id_a})\nZone / City: {_fe_zn_a} â€” {_fe_ct_a}\nStatus: GPS turned OFF or signal lost for >5 mins during active shift."
-                            )
-            if _wa_sent_any:
-                conn.commit()
 
         loc_df["PlotLat"] = _plot_lats
         loc_df["PlotLon"] = _plot_lons
