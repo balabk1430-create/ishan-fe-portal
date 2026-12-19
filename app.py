@@ -893,7 +893,11 @@ elif screen == "Live Map & GPS Tracking":
                         except Exception:
                             pass
                     if _can_alert and _fe_id_a:
-                        conn.execute("INSERT OR REPLACE INTO AppSettings (SettingKey, SettingValue) VALUES (?, ?)", (_akey, _now_ist_dt.strftime("%Y-%m-%d %H:%M:%S")))
+                        try:
+                            conn.execute("DELETE FROM AppSettings WHERE SettingKey = ?", (_akey,))
+                            conn.execute("INSERT INTO AppSettings (SettingKey, SettingValue) VALUES (?, ?)", (_akey, _now_ist_dt.strftime("%Y-%m-%d %H:%M:%S")))
+                        except Exception:
+                            pass
                         _wa_sent_any = True
                         # 1. Warn the Field Engineer
                         dispatch_fe_whatsapp(
