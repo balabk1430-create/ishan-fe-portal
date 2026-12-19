@@ -334,6 +334,14 @@ st.sidebar.markdown(
 tasks_all = sort_by_priority(pd.read_sql("SELECT * FROM AssignedTasks ORDER BY id DESC", conn))
 scoped_tasks = scope_df(tasks_all)
 
+if is_fe and ("android" in _ua_str) and not _is_native_apk:
+    st.error("📱 **Android Field Engineers must use the official Ishan FE Android App (`IshanFE.apk`) for continuous work-time GPS tracking.**")
+    if os.path.exists("assets/IshanFE.apk"):
+        with open("assets/IshanFE.apk", "rb") as _af:
+            st.download_button("📥 Download Official IshanFE.apk Now", data=_af.read(), file_name="IshanFE.apk", mime="application/vnd.android.package-archive", type="primary", use_container_width=True)
+    st.info("After downloading: Install **IshanFE.apk** → Set Location permission to **Allow all the time** → Set Battery to **Unrestricted**.")
+    st.stop()
+
 if is_fe:
     pending_fe = scoped_tasks[scoped_tasks["TaskStatus"].isin(["Assigned", "In Progress", "Pending", "Pending (Rescheduled)"])] if not scoped_tasks.empty else pd.DataFrame()
     if not pending_fe.empty:
@@ -875,7 +883,7 @@ elif screen == "Live Map & GPS Tracking":
         labels = pdk.Layer("TextLayer", data=loc_df, get_position="[PlotLon, PlotLat]", get_text="label", get_size=13, get_color=[15, 23, 42], get_background_color=[255, 255, 255, 220], background=True, get_pixel_offset=[0, -20])
 
         st.pydeck_chart(pdk.Deck(
-            map_style=None,
+            map_style="https://cartocdn.com",
             layers=[osm_tiles, pins, labels],
             initial_view_state=view,
             tooltip={"text": "{EngineerName} ({EmployeeID})\nZone: {Zone} | City: {City}\nStreet / Area: {StreetLocation}\nStatus: {VisitStatus} ({GPSMode})\nLat: {PlotLat}, Lon: {PlotLon}\nUpdated: {LastUpdated}"},
