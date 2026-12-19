@@ -394,7 +394,8 @@ if _is_mobile_device and st.session_state.pop("_close_mobile_sidebar", False):
 # --- ANDROID NATIVE BACKGROUND GPS BRIDGE ---
 if is_fe:
     import streamlit.components.v1 as _apk_stc
-    _is_shifted = bool(today_att and today_att["PunchInTime"] and not today_att["PunchOutTime"])
+    _apk_att = conn.execute("SELECT PunchInTime, PunchOutTime FROM DailyAttendance WHERE AttendanceDate = ? AND EmployeeID = ?", (ist_now().strftime("%Y-%m-%d"), emp_id)).fetchone()
+    _is_shifted = bool(_apk_att and _apk_att["PunchInTime"] and not _apk_att["PunchOutTime"])
     _apk_stc.html(f'''
         <script>
         try {{
