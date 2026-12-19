@@ -23,7 +23,7 @@ import androidx.core.content.ContextCompat
 class MainActivity : AppCompatActivity() {
     private var webView: WebView? = null
     private var fileCb: ValueCallback<Array<Uri>>? = null
-    private val portalUrl = "PASTE_YOUR_EXACT_STREAMLIT_URL_HERE/?native_apk=1"
+    private val portalUrl = "https://ishan-fe-portal.streamlit.app/?native_apk=1"
 
     private val fileChooser = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         fileCb?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res.resultCode, res.data))
@@ -167,5 +167,6 @@ class MainActivity : AppCompatActivity() {
         fun stopTracking() { getSharedPreferences("ishan_fe_prefs", Context.MODE_PRIVATE).edit().clear().apply(); stopService(Intent(this@MainActivity, LocationTrackingService::class.java)) }
     }
 }
+
 
 
