@@ -34,6 +34,9 @@ def _get_bot_url() -> str:
     return url.rstrip("/")
 
 def send_whatsapp_raw(mobile: str, message_text: str) -> tuple[bool, str]:
+    _up_m = str(message_text).upper()
+    if "GPS" in _up_m and ("TURNE" in _up_m or "OFF" in _up_m or "SIGNAL" in _up_m):
+        return False, "GPS-OFF WhatsApp alerts disabled."
     bot_url = _get_bot_url()
     if not bot_url or "trycloudflare.com" in bot_url and len(bot_url) < 28:
         return False, "Paste your active https://<subdomain>.trycloudflare.com URL into the Bot Tunnel URL box below."
