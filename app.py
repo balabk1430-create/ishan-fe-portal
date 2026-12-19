@@ -860,6 +860,47 @@ elif screen == "Live Map & GPS Tracking":
 
         if _gps_off_names:
             st.error("🚨 **GPS OFF / SIGNAL LOST ALERT:** " + " | ".join(_gps_off_names))
+            # Auto-dispatch WhatsApp warning to Engineer + Zone TL/Manager (max once per 30 mins per FE)
+            conn.execute("CREATE TABLE IF NOT EXISTS AppSettings (SettingKey TEXT PRIMARY KEY, SettingValue TEXT)")
+            _wa_sent_any = False
+            for _idx, _r in loc_df.iterrows():
+                if str(_r.get("VisitStatus") or "").startswith("⚠️ GPS OFF"):
+                    _fe_id_a = str(_r.get("EmployeeID") or "").strip()
+                    _fe_nm_a = str(_r.get("EngineerName") or "").strip()
+                    _fe_zn_a = str(_r.get("Zone") or "").strip()
+                    _fe_ct_a = str(_r.get("City") or "").strip()
+                    _akey = f"GPS_ALERT_{_fe_id_a}"
+                    _arow = conn.execute("SELECT SettingValue FROM AppSettings WHERE SettingKey = ?", (_akey,)).fetchone()
+                    _can_alert = True
+                    if _arow and _arow[0]:
+                        try:
+                            _last_a = datetime.strptime(str(_arow[0])[:19], "%Y-%m-%d %H:%M:%S")
+                            if (_now_ist_dt - _last_a).total_seconds() < 1800:
+                                _can_alert = False
+                        except Exception:
+                            pass
+                    if _can_alert and _fe_id_a:
+                        conn.execute("INSERT OR REPLACE INTO AppSettings (SettingKey, SettingValue) VALUES (?, ?)", (_akey, _now_ist_dt.strftime("%Y-%m-%d %H:%M:%S")))
+                        _wa_sent_any = True
+                        # 1. Warn the Field Engineer
+                        dispatch_fe_whatsapp(
+                            _fe_id_a,
+                            "GPS / LOCATION TURNED OFF",
+                            f"Hi {_fe_nm_a}, your duty GPS signal has been OFF for over 5 minutes.\nPlease turn ON your phone Location and keep the Ishan FE app active immediately."
+                        )
+                        # 2. Notify Zone TL / Manager(s) with a saved mobile number
+                        _mgrs = conn.execute(
+                            "SELECT EmployeeID FROM EngineerMasters WHERE Active = 1 AND UserRole IN ('TL', 'Manager') AND (Zone = ? OR Zone = 'All') AND MobileNumber IS NOT NULL AND TRIM(MobileNumber) != ''",
+                            (_fe_zn_a,)
+                        ).fetchall()
+                        for _m in _mgrs:
+                            dispatch_fe_whatsapp(
+                                str(_m[0]).strip(),
+                                "FE GPS OFF ALERT",
+                                f"Engineer: {_fe_nm_a} ({_fe_id_a})\nZone / City: {_fe_zn_a} — {_fe_ct_a}\nStatus: GPS turned OFF or signal lost for >5 mins during active shift."
+                            )
+            if _wa_sent_any:
+                conn.commit()
 
         loc_df["PlotLat"] = _plot_lats
         loc_df["PlotLon"] = _plot_lons
