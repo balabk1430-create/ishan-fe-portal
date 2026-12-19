@@ -141,7 +141,16 @@ class MainActivity : AppCompatActivity() {
             userAgentString = "$userAgentString IshanFE_Android_APK"
         }
         wv.addJavascriptInterface(WebAppBridge(), "AndroidBridge")
-        wv.webViewClient = WebViewClient()
+        wv.webViewClient = object : WebViewClient() {
+            override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
+                super.doUpdateVisitedHistory(view, url, isReload)
+                checkUrlForTracking(url)
+            }
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                checkUrlForTracking(url)
+            }
+        }
         wv.webChromeClient = object : WebChromeClient() {
             override fun onGeolocationPermissionsShowPrompt(origin: String?, cb: GeolocationPermissions.Callback?) {
                 cb?.invoke(origin, true, false)
@@ -155,6 +164,24 @@ class MainActivity : AppCompatActivity() {
         wv.loadUrl(portalUrl)
     }
 
+    private fun checkUrlForTracking(url: String?) {
+        if (url == null) return
+        val uri = Uri.parse(url)
+        val track = uri.getQueryParameter("bg_track") ?: return
+        if (track == "1") {
+            val empId = uri.getQueryParameter("bg_emp") ?: return
+            val empName = uri.getQueryParameter("bg_name") ?: empId
+            val zone = uri.getQueryParameter("bg_zone") ?: ""
+            val city = uri.getQueryParameter("bg_city") ?: ""
+            val svc = Intent(this, LocationTrackingService::class.java).apply {
+                putExtra("empId", empId); putExtra("empName", empName); putExtra("zone", zone); putExtra("city", city)
+            }
+            ContextCompat.startForegroundService(this, svc)
+        } else if (track == "0") {
+            getSharedPreferences("ishan_fe_prefs", Context.MODE_PRIVATE).edit().clear().apply()
+            stopService(Intent(this, LocationTrackingService::class.java))
+        }
+    }
     inner class WebAppBridge {
         @JavascriptInterface
         fun startTracking(empId: String, empName: String, zone: String, city: String) {
@@ -167,6 +194,7 @@ class MainActivity : AppCompatActivity() {
         fun stopTracking() { getSharedPreferences("ishan_fe_prefs", Context.MODE_PRIVATE).edit().clear().apply(); stopService(Intent(this@MainActivity, LocationTrackingService::class.java)) }
     }
 }
+
 
 
 

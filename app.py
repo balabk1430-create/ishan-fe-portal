@@ -768,7 +768,17 @@ elif screen == "Live Map & GPS Tracking":
     st.title("Live Field Engineer Map & GPS Tracking")
     st_autorefresh(interval=60000, key="map_auto_refresh")
 
-    loc_df = scope_df(pd.read_sql("SELECT * FROM EngineerLocations", conn))
+    try:
+        from turso_bridge import turso_pipeline as _tp_map, _parse_cell as _pc_map
+        _m_res = _tp_map(["SELECT EmployeeID, EngineerName, Zone, City, Latitude, Longitude, VisitStatus, LastUpdated FROM EngineerLocations;"])
+        if _m_res:
+            _m_rows = _m_res["results"][0]["response"]["result"]["rows"]
+            _raw_loc = pd.DataFrame([[_pc_map(c) for c in r] for r in _m_rows], columns=["EmployeeID", "EngineerName", "Zone", "City", "Latitude", "Longitude", "VisitStatus", "LastUpdated"])
+        else:
+            _raw_loc = pd.read_sql("SELECT * FROM EngineerLocations", conn)
+    except Exception:
+        _raw_loc = pd.read_sql("SELECT * FROM EngineerLocations", conn)
+    loc_df = scope_df(_raw_loc)
     if is_admin_or_gm and not loc_df.empty:
         z_pick = st.multiselect("Filter Zones", ZONES, default=ZONES)
         loc_df = loc_df[loc_df["Zone"].isin(z_pick)]
