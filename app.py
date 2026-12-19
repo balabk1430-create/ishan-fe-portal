@@ -239,7 +239,8 @@ if not _can_use_desktop:
         st.info("Verifying mobile app launch mode...")
         st.stop()
 
-    if (_ua_str and not _is_mobile_device) or (_standalone_val != "YES"):
+    _is_native_apk = (st.query_params.get("native_apk", "") == "1") or ("ishanfe" in _ua_str)
+    if not _is_native_apk and ((_ua_str and not _is_mobile_device) or (_standalone_val != "YES")):
         if os.path.exists("ishan_logo.svg"):
             st.image("ishan_logo.svg", width=280)
         st.error("🚫 **Mobile Browser Login Blocked — Open From Installed App Icon Only**")
@@ -374,6 +375,28 @@ if _is_mobile_device and st.session_state.pop("_close_mobile_sidebar", False):
         if (btn) { btn.click(); }
         </script>
     ''', height=0)
+
+# --- ANDROID NATIVE BACKGROUND GPS BRIDGE ---
+if is_fe:
+    import streamlit.components.v1 as _apk_stc
+    _is_shifted = bool(today_att and today_att["PunchInTime"] and not today_att["PunchOutTime"])
+    _apk_stc.html(f'''
+        <script>
+        try {{
+            const b = (window.parent && window.parent.AndroidBridge) ? window.parent.AndroidBridge : window.AndroidBridge;
+            if (b) {{
+                if ({str(_is_shifted).lower()}) {{
+                    if (b.startTracking) b.startTracking("{emp_id}", "{user['EngineerName']}", "{user_zone}", "{user['City'] or ''}");
+                    else if (b.startShift) b.startShift("{emp_id}", "{user['EngineerName']}", "{user_zone}", "{user['City'] or ''}");
+                }} else {{
+                    if (b.stopTracking) b.stopTracking();
+                    else if (b.stopShift) b.stopShift();
+                }}
+            }}
+        }} catch(e) {{}}
+        </script>
+    ''', height=0)
+
 screen = st.session_state.nav_screen
 
 if screen == "Dashboard":
