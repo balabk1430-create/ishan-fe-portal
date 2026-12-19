@@ -196,7 +196,18 @@ if not st.session_state.user_email:
             else:
                 st.error("Invalid email/password or inactive account.")
     st.divider()
-    st.link_button("📥 Download Android App (IshanFE.apk)", "https://github.com", use_container_width=True)
+    if os.path.exists("assets/IshanFE.apk"):
+        with open("assets/IshanFE.apk", "rb") as _apk_f:
+            st.download_button(
+                label="📥 Download Android App (IshanFE.apk)",
+                data=_apk_f.read(),
+                file_name="IshanFE.apk",
+                mime="application/vnd.android.package-archive",
+                use_container_width=True,
+                type="primary"
+            )
+    else:
+        st.link_button("📥 Download Android App (IshanFE.apk)", "https://github.com", use_container_width=True)
     st.caption("📱 **Android Field Engineers:** Download & install **IshanFE.apk** above, then set Location permission to **Allow all the time**.  |  🍎 **iPhone Users:** Open in **Safari** → Share (`□↑`) → **Add to Home Screen**.")
 
     st.stop()
