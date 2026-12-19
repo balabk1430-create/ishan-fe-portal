@@ -647,7 +647,7 @@ elif screen == "Punch In / Visit & Punch Out":
                             if outcome == "Completed":
                                 conn.execute("UPDATE AssignedTasks SET TaskStatus = 'Completed', RescheduleDate = '', StatusRemark = ?, UpdatedAt = ? WHERE id = ?", (work_notes.strip(), now_ts, linked_task["id"]))
                             elif outcome == "Pending":
-                                conn.execute("UPDATE AssignedTasks SET TaskStatus = 'Pending', StatusRemark = ?, UpdatedAt = ? WHERE id = ?", (f"Pending: {work_notes.strip()}", now_ts, linked_task["id"]))
+                                conn.execute("UPDATE AssignedTasks SET TaskStatus = 'Pending', RescheduleDate = ?, StatusRemark = ?, UpdatedAt = ? WHERE id = ?", (r_date_str, f"Pending (Next: {r_date_str}): {work_notes.strip()}", now_ts, linked_task["id"]))
                             else:
                                 conn.execute("UPDATE AssignedTasks SET TaskStatus = 'Pending (Rescheduled)', RescheduleDate = ?, StatusRemark = ?, UpdatedAt = ? WHERE id = ?", (r_date_str, f"Rescheduled to {r_date_str}: {work_notes.strip()}", now_ts, linked_task["id"]))
 
