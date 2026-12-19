@@ -899,6 +899,7 @@ elif screen == "Live Map & GPS Tracking":
                         except Exception:
                             pass
                         _wa_sent_any = True
+                        from whatsapp_cloud_api import dispatch_fe_whatsapp
                         # 1. Warn the Field Engineer
                         dispatch_fe_whatsapp(
                             _fe_id_a,
