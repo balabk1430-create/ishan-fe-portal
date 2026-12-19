@@ -195,6 +195,10 @@ if not st.session_state.user_email:
                 st.rerun()
             else:
                 st.error("Invalid email/password or inactive account.")
+    st.divider()
+    st.link_button("📥 Download Android App (IshanFE.apk)", "https://github.com", use_container_width=True)
+    st.caption("📱 **Android Field Engineers:** Download & install **IshanFE.apk** above, then set Location permission to **Allow all the time**.  |  🍎 **iPhone Users:** Open in **Safari** → Share (`□↑`) → **Add to Home Screen**.")
+
     st.stop()
 
 user_row = conn.execute(
