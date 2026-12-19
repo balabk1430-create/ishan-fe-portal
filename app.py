@@ -822,6 +822,27 @@ elif screen == "Live Map & GPS Tracking":
             _plot_lons.append(_plo)
             _streets.append(_st_name)
 
+        # Detect engineers with GPS OFF or stale > 5 mins during active shift
+        _gps_off_names = []
+        _now_ist_dt = ist_now().replace(tzinfo=None)
+        for _idx, _r in loc_df.iterrows():
+            _la = _r.get("Latitude")
+            _lu_str = str(_r.get("LastUpdated") or "").strip()
+            _is_stale = False
+            try:
+                if _lu_str:
+                    _lu_dt = datetime.strptime(_lu_str[:19], "%Y-%m-%d %H:%M:%S")
+                    if (_now_ist_dt - _lu_dt).total_seconds() > 300:
+                        _is_stale = True
+            except Exception:
+                pass
+            if _la is None or pd.isna(_la) or _is_stale:
+                _gps_off_names.append(f"{_r.get('EngineerName')} ({_r.get('EmployeeID')}) - {_r.get('City')}")
+                loc_df.at[_idx, "VisitStatus"] = "⚠️ GPS OFF / No Signal"
+
+        if _gps_off_names:
+            st.error("🚨 **GPS OFF / SIGNAL LOST ALERT:** " + " | ".join(_gps_off_names))
+
         loc_df["PlotLat"] = _plot_lats
         loc_df["PlotLon"] = _plot_lons
         loc_df["GPSMode"] = _gps_notes
